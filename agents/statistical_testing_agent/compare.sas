@@ -1,0 +1,38 @@
+/* Run in a private working directory populated by the statistical agent. */
+options validvarname=v7;
+ods _all_ close;
+ods html file="compare.html" style=htmlblue;
+data observations;
+  infile "values.txt" truncover;
+  input value best32.;
+run;
+proc means data=observations noprint vardef=df;
+  var value;
+  output out=actual(drop=_type_ _freq_)
+    n=n nmiss=nmiss mean=mean std=std min=min max=max sum=total;
+run;
+data expected;
+  infile "baseline.txt" truncover;
+  input n nmiss mean std min max total;
+run;
+title "Statistical baseline and computed metrics";
+proc print data=actual noobs;
+run;
+title "Absolute tolerance 1E-8";
+proc compare base=expected compare=actual method=absolute criterion=1e-8;
+  var n nmiss mean std min max total;
+run;
+%let compare_code=&sysinfo;
+ods html close;
+data _null_;
+  set actual;
+  file "observed.txt";
+  put "&compare_code";
+  put n best32.;
+  put nmiss best32.;
+  put mean best32.;
+  put std best32.;
+  put min best32.;
+  put max best32.;
+  put total best32.;
+run;

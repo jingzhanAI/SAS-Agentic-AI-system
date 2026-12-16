@@ -22,6 +22,8 @@ def publish(log_path, record, snapshots):
     directory = Path(log_path).parent
     common = {key: record[key] for key in ("schema_version", "run_id", "pr", "ci_status")}
     write_json(directory / "data_quality_result.json", {**common, **record["data_quality"]})
+    from agents.statistical_testing_agent.report import publish_statistics
+    publish_statistics(directory, {**common, **record["statistical_testing"]})
     history = record["diagnosis_history"]
     diagnosis = history[-1] if history else {"agent": "diagnosis", "category": "not_run",
                                               "diagnosed_sha": None, "auto_repairable": False,

@@ -16,11 +16,11 @@ I am building them one at a time. An agent is added only when it has tests and h
 | 2 | [**Repair Agent**](agents/repair_agent/) | Reads the CI logs of a failing pull request, commits a minimal fix (up to 3 attempts), or gives up and asks a person | **Built and tested** |
 | 3 | [Audit Agent](agents/audit_agent/) | Checks cumulative repairs for semantic risk | Rules implemented, optional LLM critic tested with mocks |
 | 4 | [Data Quality Agent](agents/data_quality_agent/) | Applies configurable checks to SAS CSV exports | Implemented and tested offline |
-| 5 | Statistical testing agent | `PROC COMPARE` against expected results, independent recalculation, reproducible ODS report | Planned |
+| 5 | [Statistical Testing Agent](agents/statistical_testing_agent/) | Python recalculation, SAS PROC COMPARE and statistical reports | Python verified offline, licensed SAS validation pending |
 
 ## How the agents work together
 
-**Diagnosis → Repair → Audit → Data Quality**
+**Diagnosis → Repair → Audit → Data Quality → Statistical Testing**
 
 ```mermaid
 flowchart LR
@@ -32,7 +32,8 @@ flowchart LR
     D -->|Success| E[Audit]
     D -->|Incomplete or cancelled| H
     E --> F[Data Quality]
-    F --> H
+    F --> I[Statistical Testing]
+    I --> H
     G[Already green PR] --> F
 ```
 
@@ -49,7 +50,8 @@ A separate model call is optional. A person decides whether to merge.
 | [Repair Agent](agents/repair_agent/) | Generates a bounded patch using SAS file tools |
 | [Audit Agent](agents/audit_agent/) | Returns risk findings with no repository access |
 | [Data Quality Agent](agents/data_quality_agent/) | Checks the export for the exact CI commit and reports aggregate findings |
-| [Orchestrator](orchestrator/workflow.py) | Runs the four stages, submits commits, waits for CI and publishes results |
+| [Statistical Testing Agent](agents/statistical_testing_agent/) | Checks seven metrics against a trusted baseline and reports SAS and Python results separately |
+| [Orchestrator](orchestrator/workflow.py) | Runs the five stages, submits commits, waits for CI and publishes results |
 | [Shared services](shared/) | GitHub API, CI checks, edit guardrails and SAS log extraction |
 | [Case studies](case-studies/) | Offline demonstrations using synthetic inputs |
 
@@ -81,7 +83,21 @@ Data quality is opt-in. Supply both `--quality-dir` and `--quality-rules` to the
 Without them the result is `not_run`. A configured check with a missing export fails.
 See [SAS export setup and thresholds](agents/data_quality_agent/).
 
+## Statistical validation
+
+With data quality configured, add `--stats-baseline evaluation/statistics/baseline.json` for
+the sample age column. Add `--sas-exe` with the path to a licensed SAS executable to require
+dual validation. Results are written to `statistical_testing_result.json` and `statistical_report.md`.
+See the [example report](evaluation/statistics/example_report.md) and [setup](agents/statistical_testing_agent/).
+Only a successful dual check receives `passed`. Python-only results are labeled `python_only`.
+
 ## Agent handoff and evaluation
+
+Run `python evaluation/statistics_benchmark.py` for 20 statistical fixtures.
+Six matched the baseline, seven identified the planted metric mismatch and seven rejected
+invalid or insufficient data. These offline results exercise Python. The SAS success path
+has been tested with a mocked batch process only.
+
 
 Run `python evaluation/data_quality_benchmark.py` to check 20 synthetic data cases.
 All 20 matched both their expected status and failed rule types. The suite includes

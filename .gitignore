@@ -8,3 +8,7 @@ diagnosis_result.json
 audit_result.json
 data_quality_result.json
 quality-exports/
+statistical_testing_result.json
+statistical_report.md
+compare-*.html
+stats-output/
