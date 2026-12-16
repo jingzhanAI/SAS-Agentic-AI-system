@@ -23,6 +23,8 @@ Usage:
 """
 import argparse
 import difflib
+import uuid
+from pathlib import Path
 import json
 import os
 import sys
@@ -30,6 +32,7 @@ import time
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../..")))
 from shared import guardrails, logs
+from shared.results import publish
 from shared.ci import check_runs, ci_state
 from audit_agent.critic import audit
 
@@ -213,6 +216,7 @@ class RepairAgent:
 
     def repair(self, number, max_attempts=3, dry_run=False):
         self.history, self.audit_report = [], None
+        self.run_id, self.snapshots = uuid.uuid4().hex, {}
         self.ci_status, self.original_sha = "not_run", None
         self.tokens_in = self.tokens_out = 0
         self.branch_updated = False
@@ -255,6 +259,13 @@ class RepairAgent:
             after.update(result["files"])
             entry = {"attempt": attempt, "reason": result["explanation"] or result["message"],
                      "files": list(result["files"]), "base_sha": sha, "ci_status": "not_run"}
+            entry["changes"] = []
+            for path, updated in result["files"].items():
+                original = result["original"][path]
+                delta = list(difflib.unified_diff(original.splitlines(keepends=True),
+                                                   updated.splitlines(keepends=True), n=2))
+                entry["changes"].append({"file": path, "diff": delta})
+                self.snapshots[path] = {"before": before[path], "after": updated}
             self.history.append(entry)
             if dry_run:
                 return self.finish_run(number, "dry_run", attempt, result["explanation"],
@@ -270,14 +281,14 @@ class RepairAgent:
             if state == "success":
                 self.audit_report = audit(before, after, sha,
                                           self.client if self.critic_model else None,
-                                          self.critic_model)
+                                          self.critic_model, self.history)
                 status = self.audit_report["status"]
                 rules = sorted({item["rule"] for item in self.audit_report["findings"]})
                 note = (f"CI passed for {sha}. Audit: {status}. "
                         f"Rule flags: {', '.join(rules) or 'none'}. "
                         "Please review the cumulative change before merging.")
                 self.gh.comment(number, note)
-                return self.finish_run(number, "fixed", attempt, result["explanation"],
+                return self.finish_run(number, "ci_passed_pending_review", attempt, result["explanation"],
                                        changed, started)
             if state != "failure":
                 return self.finish_run(number, "no_ci_result", attempt, f"CI state: {state}.",
@@ -338,15 +349,17 @@ class RepairAgent:
         if comment:
             self.gh.comment(number, f"The SAS Repair Agent could not fix this ({outcome}).\n\n"
                                     f"{detail}\n\nA person needs to look at it.")
-        record = {"pr": number, "outcome": outcome, "attempts": attempts, "model": self.model,
+        legacy = "fixed" if outcome == "ci_passed_pending_review" else outcome
+        record = {"pr": number, "outcome": legacy, "repair_status": outcome, "attempts": attempts, "model": self.model,
                   "files": files, "branch_updated": self.branch_updated,
                   "tokens_in": self.tokens_in, "tokens_out": self.tokens_out,
                   "seconds": round(self.clock() - started), "time": time.strftime("%Y-%m-%d %H:%M:%S")}
-        record.update(schema_version="1.0", agent="repair", original_sha=self.original_sha,
+        record.update(schema_version="2.0", run_id=self.run_id, detail=detail, agent="repair", original_sha=self.original_sha,
                       attempt_history=self.history, ci_status=self.ci_status,
                       semantic_status=self.audit_report["status"] if self.audit_report else "pending",
                       audit=self.audit_report, human_approval_required=True)
         if self.log_path:
+            publish(self.log_path, record, self.snapshots)
             with open(self.log_path, "a", encoding="utf-8") as fh:
                 fh.write(json.dumps(record) + "\n")
         self.say(f"\nResult for PR #{number}: {outcome} - {detail}")
@@ -386,6 +399,8 @@ def main():
     parser.add_argument("--critic-model", help="Enable a separate Anthropic audit request")
     parser.add_argument("--required-job", action="append", default=[], metavar="ID:NAME",
                         help="Require a job by workflow ID and exact job name")
+    parser.add_argument("--output-dir", type=Path, default=Path.cwd(),
+                        help="Private directory for this run's JSON results and log")
     args = parser.parse_args()
     jobs = {}
     for spec in args.required_job:
@@ -404,7 +419,9 @@ def main():
 
     gh = GitHub(token, os.environ.get("GITHUB_REPOSITORY", "jingzhanAI/SAS-Workflow-Automation"))
     model = os.environ.get("ANTHROPIC_MODEL", DEFAULT_MODEL)
+    args.output_dir.mkdir(parents=True, exist_ok=True)
     agent = RepairAgent(gh, anthropic.Anthropic(), model=model,
+                        log_path=args.output_dir / "repair_log.jsonl",
                         required=args.required_workflow, required_jobs=jobs, critic_model=args.critic_model)
     record = agent.repair(args.pr, max_attempts=args.max_attempts, dry_run=args.dry_run)
     if record["semantic_status"] == "flagged" or (record["audit"] and args.critic_model and record["semantic_status"] == "needs_review"):

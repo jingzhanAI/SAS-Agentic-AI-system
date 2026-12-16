@@ -1,6 +1,6 @@
 # Audit Agent
 
-The Repair Agent generates changes. The Audit Agent critiques the cumulative change after CI succeeds. It receives the original and final contents of changed SAS files and the final commit SHA. It has no GitHub tools and cannot edit, commit, approve or merge.
+The Repair Agent generates changes. The Audit Agent critiques the cumulative change after CI succeeds. It receives the original and final changed SAS files, repair reasons, affected paths and final commit SHA. It has no GitHub tools and cannot edit, commit, approve or merge.
 
 ## Example
 
@@ -29,27 +29,30 @@ For offline tests from the repository root, install dependencies from `repair-ag
 
 ## Read the report
 
-Each line of the local `repair_log.jsonl` is a versioned JSON result. It can contain source snippets and should stay private. The legacy `outcome=fixed` means CI passed on a repair. Read `ci_status` and `semantic_status` separately. Check `audit.reviewed_sha` against the current PR head before using any findings.
+Use `--output-dir` with a separate private directory for each concurrent repair.
+Files include source code. Keep them out of public artifacts and version control.
 
-Example fields from a flagged repair
+| File | Contract |
+| --- | --- |
+| `repair_log.jsonl` | Appends one record per completed run. Existing readers still see `outcome=fixed` for CI success after repair. |
+| `repair_result.json` | Latest repair with `outcome=ci_passed_pending_review` on CI success after repair, original and final snapshots, and per-attempt diffs, reasons, SHAs and CI outcomes. |
+| `review_result.json` | Latest review with findings, critic verdict and evidence when available. Pending with no reviewed SHA when no review ran. |
 
-```json
-{
-  "schema_version": "1.0",
-  "agent": "repair",
-  "ci_status": "success",
-  "semantic_status": "flagged",
-  "attempt_history": [
-    {"attempt": 1, "reason": "Correct invalid expression", "files": ["10_totals.sas"], "base_sha": "abc123", "sha": "def456", "ci_status": "success"}
-  ],
-  "audit": {
-    "agent": "audit",
-    "reviewed_sha": "def456",
-    "status": "flagged",
-    "critic": "disabled",
-    "findings": [{"file": "10_totals.sas", "rule": "aggregation", "before": ["sum("], "after": ["mean("]}],
-    "human_approval_required": true
-  },
-  "human_approval_required": true
-}
+Schema 2.0 separates `ci_status` from `semantic_status`. The new repair outcome describes the handoff to human review even when the critic has already flagged a risk. Legacy Python callers can read the new value via `repair_status`.
+Files are replaced individually. Match `run_id`, PR and commit SHA before consuming paired results.
+The reviewed SHA must still equal the current PR head. A dry run has no reviewed commit.
+
+## Independent review
+
+Run from the repository root. The first command reads the repair artifact and prints a fresh JSON review.
+The second also sends changed code and reasons to the configured Anthropic model. Neither command edits
+the artifact or calls GitHub.
+
+```powershell
+python -m review_agent repair_result.json
+python -m review_agent repair_result.json --model $env:ANTHROPIC_MODEL
 ```
+
+The [system prompt and ten rule families](critic.py) are shared with the integrated reviewer.
+The critic receives one new message and no tools or generator conversation. A model failure
+cannot clear a rule finding. A clean rule scan without a model still requires human review.

@@ -14,7 +14,7 @@ I am building them one at a time. An agent is added only when it has tests and h
 | --- | --- | --- | --- |
 | 1 | [**Repair agent**](repair-agent/) | Reads the CI logs of a failing pull request, commits a minimal fix (up to 3 attempts), or gives up and asks a person | **Built and tested** |
 | 2 | Diagnosis agent | Writes a root-cause report from logs, warnings and the branch state. Read-only | Planned |
-| 3 | [Audit Agent](audit_agent/) | Reviews cumulative repairs for semantic risk | Rules implemented, optional LLM critic tested with mocks |
+| 3 | [Review Agent (Audit)](audit_agent/) | Reviews cumulative repairs for semantic risk | Rules implemented, optional LLM critic tested with mocks |
 | 4 | Data quality agent | Missing rates, ranges, duplicate keys, join row counts, rated critical / warning / info | Planned |
 | 5 | Statistical testing agent | `PROC COMPARE` against expected results, independent recalculation, reproducible ODS report | Planned |
 
@@ -27,7 +27,7 @@ A separate model call is optional. A person decides whether to merge.
 | Component | Responsibility |
 | --- | --- |
 | [Repair Agent](repair-agent/) | Owns the repair loop and writes the PR summary |
-| [Audit Agent](audit_agent/) | Returns risk findings with no repository access |
+| [Review Agent (Audit)](audit_agent/) | Returns risk findings with no repository access |
 | [Shared services](shared/) | GitHub API, CI checks, edit guardrails and SAS log extraction |
 | [Case studies](case-studies/) | Offline demonstrations using synthetic inputs |
 
@@ -35,6 +35,17 @@ The [log parser](shared/logs.py) retains SAS notes about uninitialized variables
 generated missing values, division by zero and duplicate BY values in a MERGE.
 A nearby error or stopped step within two lines raises a warning to critical.
 These labels help prioritize evidence. They do not change CI results.
+
+## Agent handoff and evaluation
+
+The Repair Agent writes a versioned [JSON handoff](audit_agent/#read-the-report).
+Replay the read-only critic from the repository root with
+`python -m review_agent path/to/repair_result.json`. No GitHub credentials are required.
+
+Run `python evaluation/benchmark.py` for [20 synthetic SAS cases](evaluation/cases.json).
+The local rules flagged 10 of 10 seeded risks, flagged none of 8 routine edits and
+deferred both ambiguous cases. This small regression suite measures rule behavior.
+It does not measure LLM accuracy or production performance. An unflagged change still needs review.
 
 ## Case study
 
