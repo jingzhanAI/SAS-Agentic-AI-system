@@ -1,0 +1,22 @@
+[
+{"id":"clean","edits":{},"status":"passed","failed":[]},
+{"id":"inclusive","edits":{"0":"1,0","1":"2,120"},"status":"passed","failed":[]},
+{"id":"duplicate","edits":{"1":"1,44"},"status":"critical","failed":["unique"]},
+{"id":"blank_key","edits":{"1":",44"},"status":"critical","failed":["missing_rate"]},
+{"id":"below","edits":{"0":"1,-1"},"status":"critical","failed":["range"]},
+{"id":"above","edits":{"1":"2,121"},"status":"critical","failed":["range"]},
+{"id":"text","edits":{"0":"1,bad"},"status":"critical","failed":["numeric","range"]},
+{"id":"infinity","edits":{"0":"1,Inf"},"status":"critical","failed":["numeric","range"]},
+{"id":"missing_limit","edits":{"0":"1,."},"status":"passed","failed":[]},
+{"id":"sas_missing","edits":{"0":"1,.A","1":"2,._"},"status":"warning","failed":["missing_rate"]},
+{"id":"blank","edits":{"0":"1,","1":"2, "},"status":"warning","failed":["missing_rate"]},
+{"id":"loss_limit","edits":{"3":null},"status":"info","failed":["join_rows"]},
+{"id":"loss","edits":{"2":null,"3":null},"status":"warning","failed":["row_change","join_rows"]},
+{"id":"growth","edits":{"4":"5,12","5":"6,22"},"status":"warning","failed":["row_change","join_rows"]},
+{"id":"join_expansion","edits":{"4":"4,22"},"status":"critical","failed":["unique","join_rows"]},
+{"id":"malformed","edits":{"0":"1,30,extra"},"status":"error","failed":[]},
+{"id":"empty","edits":{"0":null,"1":null,"2":null,"3":null},"status":"error","failed":[]},
+{"id":"missing_column","edits":{},"status":"error","failed":[],"header":"id,years"},
+{"id":"ambiguous","edits":{},"status":"error","failed":[],"header":"id,ID"},
+{"id":"combined","edits":{"1":"1,140","2":"3,.","3":"4,."},"status":"critical","failed":["unique","range","missing_rate"]}
+]

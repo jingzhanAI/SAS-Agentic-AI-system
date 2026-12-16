@@ -1,0 +1,9 @@
+[
+{"type":"unique","column":"id","severity":"critical"},
+{"type":"missing_rate","column":"id","severity":"critical","max":0},
+{"type":"numeric","column":"age","severity":"critical"},
+{"type":"range","column":"age","severity":"critical","min":0,"max":120},
+{"type":"missing_rate","column":"age","severity":"warning","max":0.25},
+{"type":"row_change","severity":"warning","baseline":4,"tolerance":0.25},
+{"type":"join_rows","severity":"info","expected":4}
+]

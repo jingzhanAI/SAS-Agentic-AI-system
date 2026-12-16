@@ -21,6 +21,7 @@ def write_json(path, data):
 def publish(log_path, record, snapshots):
     directory = Path(log_path).parent
     common = {key: record[key] for key in ("schema_version", "run_id", "pr", "ci_status")}
+    write_json(directory / "data_quality_result.json", {**common, **record["data_quality"]})
     history = record["diagnosis_history"]
     diagnosis = history[-1] if history else {"agent": "diagnosis", "category": "not_run",
                                               "diagnosed_sha": None, "auto_repairable": False,

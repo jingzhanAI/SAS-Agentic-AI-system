@@ -9,6 +9,7 @@ import sys
 import time
 
 from agents.audit_agent import audit
+from agents.data_quality_agent.agent import blocks, check_commit, inactive
 from agents.diagnosis_agent import diagnose_jobs
 from agents.repair_agent import RepairAgent
 from shared import logs
@@ -27,7 +28,10 @@ UPDATE_TIMEOUT = 90       # how long to wait for GitHub to merge the base into t
 class Workflow:
     def __init__(self, gh, client, model=DEFAULT_MODEL, sleep=time.sleep,
                  clock=time.monotonic, log_path="repair_log.jsonl", say=print,
-                 required=(), critic_model=None, required_jobs=None, diagnosis_model=None):
+                 required=(), critic_model=None, required_jobs=None, diagnosis_model=None,
+                 quality_dir=None, quality_rules=None, quality_model=None):
+        self.quality_dir, self.quality_rules = quality_dir, quality_rules
+        self.quality_model = quality_model
         self.diagnosis_model = diagnosis_model
         self.required_jobs = required_jobs or {}
         self.required, self.critic_model = set(required), critic_model
@@ -67,7 +71,13 @@ class Workflow:
         self.say(f"Diagnosis for {sha}: {report['category']} -> {report['next_agent']}")
         return report, logs.summarize(jobs)
 
+    def check_quality(self, sha):
+        self.quality = check_commit(self.quality_dir, self.quality_rules, sha,
+                                    self.client if self.quality_model else None, self.quality_model)
+        self.say(f"Data quality for {sha}: {self.quality['status']}")
+
     def repair(self, number, max_attempts=3, dry_run=False):
+        self.quality = inactive("ci_not_passed")
         self.diagnoses = []
         self.history, self.audit_report = [], None
         self.run_id, self.snapshots = uuid.uuid4().hex, {}
@@ -91,6 +101,10 @@ class Workflow:
             state, runs = self.wait_for_ci(sha)
         self.ci_status, self.original_sha = state, sha
         if state == "success":
+            if not dry_run:
+                self.check_quality(sha)
+            else:
+                self.quality = inactive("dry_run")
             return self.finish_run(number, "nothing_to_fix", 0, "The checks already pass.", [], started)
         if state != "failure":
             return self.finish_run(number, "no_ci_result", 0, f"CI state: {state}.", [], started)
@@ -143,9 +157,11 @@ class Workflow:
                 self.audit_report = audit(before, after, sha,
                                           self.client if self.critic_model else None,
                                           self.critic_model, self.history)
+                self.check_quality(sha)
                 status = self.audit_report["status"]
                 rules = sorted({item["rule"] for item in self.audit_report["findings"]})
                 note = (f"CI passed for {sha}. Audit: {status}. "
+                        f"Data quality: {self.quality['status']}. "
                         f"Rule flags: {', '.join(rules) or 'none'}. "
                         "Please review the cumulative change before merging.")
                 self.gh.comment(number, note)
@@ -218,7 +234,7 @@ class Workflow:
         record.update(schema_version="2.0", run_id=self.run_id, detail=detail, agent="repair", original_sha=self.original_sha,
                       diagnosis_history=self.diagnoses, attempt_history=self.history, ci_status=self.ci_status,
                       semantic_status=self.audit_report["status"] if self.audit_report else "pending",
-                      audit=self.audit_report, human_approval_required=True)
+                      data_quality=self.quality, audit=self.audit_report, human_approval_required=True)
         if self.log_path:
             publish(self.log_path, record, self.snapshots)
             with open(self.log_path, "a", encoding="utf-8") as fh:
@@ -248,9 +264,14 @@ def main():
     parser.add_argument("--audit-model", "--critic-model", dest="critic_model", help="Enable a separate Anthropic audit request")
     parser.add_argument("--required-job", action="append", default=[], metavar="ID:NAME",
                         help="Require a job by workflow ID and exact job name")
+    parser.add_argument("--quality-dir", type=Path, help="Export root containing <sha>/data.csv")
+    parser.add_argument("--quality-rules", type=Path, help="Trusted JSON rules for the export")
+    parser.add_argument("--quality-model", help="Optional aggregate-only model explanation")
     parser.add_argument("--output-dir", type=Path, default=Path.cwd(),
                         help="Private directory for this run's JSON results and log")
     args = parser.parse_args()
+    if bool(args.quality_dir) != bool(args.quality_rules) or (args.quality_model and not args.quality_dir):
+        parser.error("Provide --quality-dir and --quality-rules together")
     jobs = {}
     for spec in args.required_job:
         workflow, _, name = spec.partition(":")
@@ -271,9 +292,12 @@ def main():
     args.output_dir.mkdir(parents=True, exist_ok=True)
     agent = Workflow(gh, anthropic.Anthropic(), model=model,
                         log_path=args.output_dir / "repair_log.jsonl",
-                        diagnosis_model=args.diagnosis_model,
+                        diagnosis_model=args.diagnosis_model, quality_dir=args.quality_dir,
+                        quality_rules=args.quality_rules, quality_model=args.quality_model,
                         required=args.required_workflow, required_jobs=jobs, critic_model=args.critic_model)
     record = agent.repair(args.pr, max_attempts=args.max_attempts, dry_run=args.dry_run)
+    if blocks(record["data_quality"]):
+        sys.exit(3)
     if record["semantic_status"] == "flagged" or (record["audit"] and args.critic_model and record["semantic_status"] == "needs_review"):
         sys.exit(2)
     sys.exit(0 if record["outcome"] in ("fixed", "nothing_to_fix", "dry_run") else 1)

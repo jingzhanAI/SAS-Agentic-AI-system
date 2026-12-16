@@ -1,6 +1,6 @@
 # Enterprise SAS Multi-Agent AI System for Automated Code Repair, Data Quality and Statistical Validation
 
-AI agents that help a team diagnose, repair and audit **SAS 9.4** code inside a CI/CD pipeline. They work on pull requests: they read what failed, propose a fix or a report, and hand the result to a person.
+AI agents that help a team diagnose, repair, audit and check the outputs of **SAS 9.4** code inside a CI/CD pipeline. They work on pull requests: they read what failed, propose a fix or a report, and hand the result to a person.
 
 > **AI proposes, people merge, scripts deploy.**
 
@@ -15,12 +15,12 @@ I am building them one at a time. An agent is added only when it has tests and h
 | 1 | [Diagnosis Agent](agents/diagnosis_agent/) | Classifies failed jobs and routes each attempt to Repair or a human | Implemented and tested offline |
 | 2 | [**Repair Agent**](agents/repair_agent/) | Reads the CI logs of a failing pull request, commits a minimal fix (up to 3 attempts), or gives up and asks a person | **Built and tested** |
 | 3 | [Audit Agent](agents/audit_agent/) | Checks cumulative repairs for semantic risk | Rules implemented, optional LLM critic tested with mocks |
-| 4 | Data quality agent | Missing rates, ranges, duplicate keys, join row counts, rated critical / warning / info | Planned |
+| 4 | [Data Quality Agent](agents/data_quality_agent/) | Applies configurable checks to SAS CSV exports | Implemented and tested offline |
 | 5 | Statistical testing agent | `PROC COMPARE` against expected results, independent recalculation, reproducible ODS report | Planned |
 
 ## How the agents work together
 
-**Diagnosis → Repair → Audit**
+**Diagnosis → Repair → Audit → Data Quality**
 
 ```mermaid
 flowchart LR
@@ -31,7 +31,9 @@ flowchart LR
     D -->|Failure| B
     D -->|Success| E[Audit]
     D -->|Incomplete or cancelled| H
-    E --> H
+    E --> F[Data Quality]
+    F --> H
+    G[Already green PR] --> F
 ```
 
 Diagnosis checks every failed job before each attempt. Repair stops after at most three commits.
@@ -46,7 +48,8 @@ A separate model call is optional. A person decides whether to merge.
 | [Diagnosis Agent](agents/diagnosis_agent/) | Identifies likely causes and can stop automatic edits |
 | [Repair Agent](agents/repair_agent/) | Generates a bounded patch using SAS file tools |
 | [Audit Agent](agents/audit_agent/) | Returns risk findings with no repository access |
-| [Orchestrator](orchestrator/workflow.py) | Runs the three stages, submits commits, waits for CI and publishes results |
+| [Data Quality Agent](agents/data_quality_agent/) | Checks the export for the exact CI commit and reports aggregate findings |
+| [Orchestrator](orchestrator/workflow.py) | Runs the four stages, submits commits, waits for CI and publishes results |
 | [Shared services](shared/) | GitHub API, CI checks, edit guardrails and SAS log extraction |
 | [Case studies](case-studies/) | Offline demonstrations using synthetic inputs |
 
@@ -65,15 +68,24 @@ python -m pip install -r requirements.txt
 python -m orchestrator --help
 python -m agents.diagnosis_agent --help
 python -m agents.audit_agent --help
+python -m agents.data_quality_agent evaluation/data_quality/data.csv evaluation/data_quality/rules.json
 python -m unittest discover -s tests
 python -m unittest discover -s case-studies/sas-installation-recovery
 ```
 
-Each completed run publishes `diagnosis_result.json`, `repair_result.json` and
-`audit_result.json` in the chosen private output directory. The [Audit Agent](agents/audit_agent/)
+Each completed run publishes `diagnosis_result.json`, `repair_result.json`,
+`audit_result.json` and `data_quality_result.json` in the chosen private output directory. The [Audit Agent](agents/audit_agent/)
 includes both the independent CLI and the critic used by the orchestrator.
 
+Data quality is opt-in. Supply both `--quality-dir` and `--quality-rules` to the orchestrator.
+Without them the result is `not_run`. A configured check with a missing export fails.
+See [SAS export setup and thresholds](agents/data_quality_agent/).
+
 ## Agent handoff and evaluation
+
+Run `python evaluation/data_quality_benchmark.py` to check 20 synthetic data cases.
+All 20 matched both their expected status and failed rule types. The suite includes
+3 clean results, 8 critical results, 4 warnings, 1 informational result and 4 invalid inputs.
 
 Run `python evaluation/diagnosis_benchmark.py` from the repository root.
 All 27 synthetic cases matched their expected category and route. Nine reached Audit.
