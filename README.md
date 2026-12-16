@@ -18,6 +18,10 @@ I am building them one at a time. An agent is added only when it has tests and h
 | 4 | Data quality agent | Missing rates, ranges, duplicate keys, join row counts, rated critical / warning / info | Planned |
 | 5 | Statistical testing agent | `PROC COMPARE` against expected results, independent recalculation, reproducible ODS report | Planned |
 
+## Case study
+
+[Recovering a missing SAS installation file](case-studies/sas-installation-recovery/) shows how a language variant supplied a candidate and a manifest supplied the acceptance criteria. Run the offline demo to see why a file of the right size can still fail verification.
+
 ## Rules shared by all agents
 
 1. **Plain checks decide pass or fail; agents explain and propose.** Lint rules and tests are code, so the verdict is repeatable.
