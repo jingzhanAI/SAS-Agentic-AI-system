@@ -18,8 +18,8 @@ Setup (PowerShell):
     $env:GITHUB_REPOSITORY = "jingzhanAI/SAS-Workflow-Automation"   # default
 
 Usage:
-    python agents\\repair_agent.py --pr 13               # fix PR #13
-    python agents\\repair_agent.py --pr 13 --dry-run     # show the proposed fix, commit nothing
+    python agents\\repair_agent.py --pr 13 --required-workflow 12345               # fix PR #13
+    python agents\\repair_agent.py --pr 13 --required-workflow 12345 --dry-run     # show the proposed fix, commit nothing
 """
 import argparse
 import difflib
@@ -28,9 +28,10 @@ import os
 import sys
 import time
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import guardrails  # noqa: E402
-import logs  # noqa: E402
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../..")))
+from shared import guardrails, logs
+from shared.ci import check_runs, ci_state
+from audit_agent.critic import audit
 
 AUTHOR = ("SAS Repair Agent", "sas-repair-agent@users.noreply.github.com")
 DEFAULT_MODEL = "claude-sonnet-5-5"
@@ -101,25 +102,12 @@ TOOLS = [
 # ---------------------------------------------------------------- CI state
 
 
-def ci_state(runs):
-    """'none', 'pending', 'failure' or 'success' for the newest run of each workflow."""
-    latest = {}
-    for run in runs:                       # GitHub lists newest first
-        if run.get("event") == "pull_request":
-            latest.setdefault(run["workflow_id"], run)
-    runs = list(latest.values())
-    if not runs:
-        return "none", []
-    if any(r["status"] != "completed" for r in runs):
-        return "pending", runs
-    if any(r["conclusion"] in ("failure", "timed_out", "startup_failure") for r in runs):
-        return "failure", runs
-    return "success", runs
-
-
 class RepairAgent:
     def __init__(self, gh, client, model=DEFAULT_MODEL, sleep=time.sleep,
-                 clock=time.monotonic, log_path="repair_log.jsonl", say=print):
+                 clock=time.monotonic, log_path="repair_log.jsonl", say=print,
+                 required=(), critic_model=None, required_jobs=None):
+        self.required_jobs = required_jobs or {}
+        self.required, self.critic_model = set(required), critic_model
         self.gh, self.client, self.model = gh, client, model
         self.sleep, self.clock, self.say = sleep, clock, say
         self.log_path = log_path
@@ -132,11 +120,13 @@ class RepairAgent:
         """Wait until the pull request checks for `sha` finish. Returns (state, runs)."""
         started = self.clock()
         while True:
-            state, runs = ci_state(self.gh.workflow_runs(sha))
+            state, runs = check_runs(self.gh, sha, self.required, self.required_jobs)
             waited = self.clock() - started
-            if state in ("success", "failure"):
+            if state not in ("none", "missing", "pending"):
                 return state, runs
-            if state == "none" and waited > APPEAR_TIMEOUT:
+            if state in ("none", "missing") and waited > APPEAR_TIMEOUT:
+                if state == "missing":
+                    return state, runs
                 return "timeout", runs
             if waited > CI_TIMEOUT:
                 return "timeout", runs
@@ -222,6 +212,10 @@ class RepairAgent:
     # ------------------------------------------------------------------- main loop
 
     def repair(self, number, max_attempts=3, dry_run=False):
+        self.history, self.audit_report = [], None
+        self.ci_status, self.original_sha = "not_run", None
+        self.tokens_in = self.tokens_out = 0
+        self.branch_updated = False
         started = self.clock()
         pr = self.gh.get_pr(number)
         refusal = self.preflight(pr)
@@ -233,15 +227,17 @@ class RepairAgent:
             return self.finish_run(number, "refused", 0, refusal, [], started)
 
         sha = pr["head"]["sha"]
-        state, runs = ci_state(self.gh.workflow_runs(sha))
-        if state in ("none", "pending"):
+        state, runs = check_runs(self.gh, sha, self.required, self.required_jobs)
+        if state in ("none", "missing", "pending"):
             self.say(f"PR #{number}: checks are not finished yet, waiting...")
             state, runs = self.wait_for_ci(sha)
+        self.ci_status, self.original_sha = state, sha
         if state == "success":
             return self.finish_run(number, "nothing_to_fix", 0, "The checks already pass.", [], started)
         if state != "failure":
             return self.finish_run(number, "no_ci_result", 0, f"CI state: {state}.", [], started)
 
+        before, after = {}, {}
         history, changed = [], []
         for attempt in range(1, max_attempts + 1):
             digest = logs.build_digest(self.gh, runs)
@@ -254,22 +250,38 @@ class RepairAgent:
             for path in result["files"]:
                 self.say(f"  proposes a change to {path}")
                 self.say(_diff(result["original"][path], result["files"][path], path))
+            for path, content in result["original"].items():
+                before.setdefault(path, content)
+            after.update(result["files"])
+            entry = {"attempt": attempt, "reason": result["explanation"] or result["message"],
+                     "files": list(result["files"]), "base_sha": sha, "ci_status": "not_run"}
+            self.history.append(entry)
             if dry_run:
                 return self.finish_run(number, "dry_run", attempt, result["explanation"],
                                        list(result["files"]), started)
             body = (result["message"] + "\n\nAutomated fix by the SAS Repair Agent "
                     f"(attempt {attempt}).")
-            sha = self.gh.commit_files(pr["head"]["ref"], body, result["files"], AUTHOR)
+            sha = self.gh.commit_files(pr["head"]["ref"], body, result["files"], AUTHOR, expected_sha=sha)
             changed += [p for p in result["files"] if p not in changed]
             self.say(f"  committed {sha[:7]}, waiting for the checks...")
             state, runs = self.wait_for_ci(sha)
+            entry.update(sha=sha, ci_status=state)
+            self.ci_status = state
             if state == "success":
-                note = (f"The SAS Repair Agent fixed this in {attempt} attempt(s).\n\n"
-                        f"{result['explanation']}\n\nFiles changed: {', '.join(changed)}.\n\n"
-                        "Please review the change before merging.")
+                self.audit_report = audit(before, after, sha,
+                                          self.client if self.critic_model else None,
+                                          self.critic_model)
+                status = self.audit_report["status"]
+                rules = sorted({item["rule"] for item in self.audit_report["findings"]})
+                note = (f"CI passed for {sha}. Audit: {status}. "
+                        f"Rule flags: {', '.join(rules) or 'none'}. "
+                        "Please review the cumulative change before merging.")
                 self.gh.comment(number, note)
                 return self.finish_run(number, "fixed", attempt, result["explanation"],
                                        changed, started)
+            if state != "failure":
+                return self.finish_run(number, "no_ci_result", attempt, f"CI state: {state}.",
+                                       changed, started, comment=True)
             history.append(f"Attempt {attempt} changed {', '.join(result['files'])} "
                            f"({result['message']}) but the checks still failed ({state}).")
         digest = logs.build_digest(self.gh, runs) if runs else ""
@@ -330,6 +342,10 @@ class RepairAgent:
                   "files": files, "branch_updated": self.branch_updated,
                   "tokens_in": self.tokens_in, "tokens_out": self.tokens_out,
                   "seconds": round(self.clock() - started), "time": time.strftime("%Y-%m-%d %H:%M:%S")}
+        record.update(schema_version="1.0", agent="repair", original_sha=self.original_sha,
+                      attempt_history=self.history, ci_status=self.ci_status,
+                      semantic_status=self.audit_report["status"] if self.audit_report else "pending",
+                      audit=self.audit_report, human_approval_required=True)
         if self.log_path:
             with open(self.log_path, "a", encoding="utf-8") as fh:
                 fh.write(json.dumps(record) + "\n")
@@ -365,7 +381,18 @@ def main():
     parser.add_argument("--max-attempts", type=int, default=3)
     parser.add_argument("--dry-run", action="store_true",
                         help="show the proposed fix but commit nothing")
+    parser.add_argument("--required-workflow", type=int, action="append", required=True,
+                        help="Required GitHub Actions workflow ID. Repeat for each workflow.")
+    parser.add_argument("--critic-model", help="Enable a separate Anthropic audit request")
+    parser.add_argument("--required-job", action="append", default=[], metavar="ID:NAME",
+                        help="Require a job by workflow ID and exact job name")
     args = parser.parse_args()
+    jobs = {}
+    for spec in args.required_job:
+        workflow, _, name = spec.partition(":")
+        if not workflow.isdecimal() or not name.strip():
+            parser.error("--required-job expects ID:NAME")
+        jobs.setdefault(int(workflow), set()).add(name)
 
     token = os.environ.get("GITHUB_TOKEN")
     if not token:
@@ -373,12 +400,15 @@ def main():
     if not os.environ.get("ANTHROPIC_API_KEY"):
         sys.exit("Set ANTHROPIC_API_KEY.")
     import anthropic
-    from github_api import GitHub
+    from shared.github_api import GitHub
 
     gh = GitHub(token, os.environ.get("GITHUB_REPOSITORY", "jingzhanAI/SAS-Workflow-Automation"))
     model = os.environ.get("ANTHROPIC_MODEL", DEFAULT_MODEL)
-    agent = RepairAgent(gh, anthropic.Anthropic(), model=model)
+    agent = RepairAgent(gh, anthropic.Anthropic(), model=model,
+                        required=args.required_workflow, required_jobs=jobs, critic_model=args.critic_model)
     record = agent.repair(args.pr, max_attempts=args.max_attempts, dry_run=args.dry_run)
+    if record["semantic_status"] == "flagged" or (record["audit"] and args.critic_model and record["semantic_status"] == "needs_review"):
+        sys.exit(2)
     sys.exit(0 if record["outcome"] in ("fixed", "nothing_to_fix", "dry_run") else 1)
 
 

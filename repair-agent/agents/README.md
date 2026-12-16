@@ -5,8 +5,8 @@ SAS programs with tools, commits a fix to the PR branch, waits for CI, and retri
 up to 3 times. It never merges; a person reviews and merges.
 
 ```
-python agents\repair_agent.py --pr 13 --dry-run   # show the proposed fix only
-python agents\repair_agent.py --pr 13             # commit the fix and wait for CI
+python agents\repair_agent.py --pr 13 --required-workflow 12345 --dry-run   # show the proposed fix only
+python agents\repair_agent.py --pr 13 --required-workflow 12345             # commit the fix and wait for CI
 ```
 
 Setup (PowerShell): `pip install -r agents\requirements.txt`, then set
@@ -31,3 +31,16 @@ whether the branch was updated).
 Test it: `python tools\simulate_team.py --wave 4` opens 4 PRs with bugs that have no
 prepared fix, then run the agent on each. Unit tests (fake GitHub and fake model, no
 network): `python -m unittest discover -s tests -v`.
+
+## Required checks and audit
+
+Replace 12345 with a numeric workflow ID from the target repository.
+Use `gh workflow list --repo jingzhanAI/SAS-Workflow-Automation` to find IDs.
+Repeat `--required-workflow` for each required PR workflow. All observed PR workflows must succeed.
+Use `--required-job "12345:Run SAS"` for each required job by exact name, including matrix suffixes.
+Missing checks stop repair after a wait. Skipped, cancelled and unknown results stop immediately.
+These inputs do not discover branch protection settings or third-party checks.
+
+Local rules run after a successful repair. Add `--critic-model MODEL_ID` to send
+the original and final changed files to Anthropic in a separate request.
+The CLI exits 2 for a flag or unresolved requested model review. Rules alone cannot approve a change.

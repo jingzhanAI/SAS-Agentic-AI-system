@@ -12,8 +12,8 @@ from types import SimpleNamespace as NS
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "agents"))
-import guardrails  # noqa: E402
-import logs  # noqa: E402
+sys.path.insert(0, os.path.dirname(ROOT))
+from shared import guardrails, logs
 import repair_agent  # noqa: E402
 
 BUGGY = """/* 10_validate.sas - data quality checks (Jia) */
@@ -84,7 +84,7 @@ class FakeGitHub:
     def read_file(self, path, ref):
         return self.files.get(path)
 
-    def commit_files(self, branch, message, files, author):
+    def commit_files(self, branch, message, files, author, expected_sha=None):
         sha = self.pending_shas.pop(0)
         self.commits.append({"branch": branch, "message": message, "files": dict(files),
                              "author": author, "sha": sha})
@@ -169,6 +169,9 @@ class RepairLoopTests(unittest.TestCase):
         ])
         record = make_agent(gh, client).repair(13)
         self.assertEqual((record["outcome"], record["attempts"]), ("fixed", 2))
+        self.assertEqual([a["reason"] for a in record["attempt_history"]], ["guess", "fix"])
+        self.assertEqual(record["audit"]["reviewed_sha"], "def0002")
+        self.assertEqual(record["semantic_status"], "needs_review")
         self.assertEqual(len(gh.commits), 2)
         # the second attempt's prompt mentions the first attempt
         self.assertIn("Attempt 1 changed 10_validate.sas", client.seen[2][0]["content"])

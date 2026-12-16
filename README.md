@@ -1,4 +1,4 @@
-# SAS Agentic AI System
+# Enterprise SAS Multi-Agent AI System for Automated Code Repair, Data Quality and Statistical Validation
 
 AI agents that help a team check, repair and review **SAS 9.4** code inside a CI/CD pipeline. They work on pull requests: they read what failed, propose a fix or a report, and hand the result to a person.
 
@@ -14,9 +14,27 @@ I am building them one at a time. An agent is added only when it has tests and h
 | --- | --- | --- | --- |
 | 1 | [**Repair agent**](repair-agent/) | Reads the CI logs of a failing pull request, commits a minimal fix (up to 3 attempts), or gives up and asks a person | **Built and tested** |
 | 2 | Diagnosis agent | Writes a root-cause report from logs, warnings and the branch state. Read-only | Planned |
-| 3 | Review agent | Comments on fixes that pass CI but change the meaning. Read-only | Planned |
+| 3 | [Audit Agent](audit_agent/) | Reviews cumulative repairs for semantic risk | Rules implemented, optional LLM critic tested with mocks |
 | 4 | Data quality agent | Missing rates, ranges, duplicate keys, join row counts, rated critical / warning / info | Planned |
 | 5 | Statistical testing agent | `PROC COMPARE` against expected results, independent recalculation, reproducible ODS report | Planned |
+
+## How the agents work together
+
+**Generator-Critic Pattern.** The Repair Agent proposes and commits a bounded fix on the PR branch.
+After CI succeeds, the Audit Agent compares the original SAS files with the final version across all attempts.
+A separate model call is optional. A person decides whether to merge.
+
+| Component | Responsibility |
+| --- | --- |
+| [Repair Agent](repair-agent/) | Owns the repair loop and writes the PR summary |
+| [Audit Agent](audit_agent/) | Returns risk findings with no repository access |
+| [Shared services](shared/) | GitHub API, CI checks, edit guardrails and SAS log extraction |
+| [Case studies](case-studies/) | Offline demonstrations using synthetic inputs |
+
+The [log parser](shared/logs.py) retains SAS notes about uninitialized variables, invalid data,
+generated missing values, division by zero and duplicate BY values in a MERGE.
+A nearby error or stopped step within two lines raises a warning to critical.
+These labels help prioritize evidence. They do not change CI results.
 
 ## Case study
 

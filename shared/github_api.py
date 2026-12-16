@@ -79,9 +79,11 @@ class GitHub:
     def _head(self, branch):
         return self._call("GET", f"/git/ref/heads/{branch}")["object"]["sha"]
 
-    def commit_files(self, branch, message, files, author):
+    def commit_files(self, branch, message, files, author, expected_sha=None):
         """One commit with all the files. Returns the new commit's sha."""
         parent = self._head(branch)
+        if expected_sha and expected_sha != parent:
+            raise RuntimeError("PR changed during repair. Review the new head before retrying.")
         base_tree = self._call("GET", f"/git/commits/{parent}")["tree"]["sha"]
         tree = self._call("POST", "/git/trees", json={
             "base_tree": base_tree,
@@ -97,7 +99,7 @@ class GitHub:
 
     def workflow_runs(self, head_sha):
         data = self._call("GET", "/actions/runs",
-                          params={"head_sha": head_sha, "per_page": 30})
+                          params={"head_sha": head_sha, "event": "pull_request", "per_page": 100})
         return data.get("workflow_runs", [])
 
     def jobs(self, run_id):

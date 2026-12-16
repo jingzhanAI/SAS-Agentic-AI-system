@@ -11,9 +11,9 @@ If the pull request branch is behind `main`, it first merges `main` into the bra
 | Path | Purpose |
 | --- | --- |
 | `agents/repair_agent.py` | The agent: attempt loop, waiting for CI, preflight checks, comments, `repair_log.jsonl` |
-| `agents/guardrails.py` | What the model may change: only existing `NN_name.sas` files in the root, no OS or network statements, no deleting most of a program |
-| `agents/github_api.py` | Small GitHub REST client (read PR, commit, update branch, read workflow runs and logs) |
-| `agents/logs.py` | Trims CI logs to the lines that matter |
+| `../shared/guardrails.py` | What the model may change: only existing `NN_name.sas` files in the root, no OS or network statements, no deleting most of a program |
+| `../shared/github_api.py` | Small GitHub REST client (read PR, commit, update branch, read workflow runs and logs) |
+| `../shared/logs.py` | Trims CI logs to the lines that matter |
 | `agents/README.md` | Usage notes |
 | `tests/test_repair_agent.py` | 20 unit tests with a fake GitHub and a fake model (no network) |
 | `tools/simulate_team.py` | Plays ten simulated developers and opens test pull requests, in 6 waves (waves 4 to 6 are for the agent) |
@@ -25,8 +25,8 @@ If the pull request branch is behind `main`, it first merges `main` into the bra
 pip install -r agents\requirements.txt
 $env:GITHUB_TOKEN = "github_pat_..."     # target repository only: Contents and Pull requests read/write, Actions read
 $env:ANTHROPIC_API_KEY = "sk-ant-..."
-python agents\repair_agent.py --pr 24 --dry-run     # show the proposed fix, commit nothing
-python agents\repair_agent.py --pr 24               # commit it
+python agents\repair_agent.py --pr 24 --required-workflow 12345 --dry-run     # show the proposed fix, commit nothing
+python agents\repair_agent.py --pr 24 --required-workflow 12345               # commit it
 ```
 
 Optional: `GITHUB_REPOSITORY` (default `jingzhanAI/SAS-Workflow-Automation`), `ANTHROPIC_MODEL` (default `claude-sonnet-5-5`).
@@ -40,3 +40,16 @@ python -m unittest discover -s tests
 ## Results
 
 See the "What I tested" table in the [SAS-Workflow-Automation README](https://github.com/jingzhanAI/SAS-Workflow-Automation#the-sas-repair-agent).
+
+## Required checks and audit
+
+Replace 12345 with a numeric workflow ID from the target repository.
+Use `gh workflow list --repo jingzhanAI/SAS-Workflow-Automation` to find IDs.
+Repeat `--required-workflow` for each required PR workflow. All observed PR workflows must succeed.
+Use `--required-job "12345:Run SAS"` for each required job by exact name, including matrix suffixes.
+Missing checks stop repair after a wait. Skipped, cancelled and unknown results stop immediately.
+These inputs do not discover branch protection settings or third-party checks.
+
+Local rules run after a successful repair. Add `--critic-model MODEL_ID` to send
+the original and final changed files to Anthropic in a separate request.
+The CLI exits 2 for a flag or unresolved requested model review. Rules alone cannot approve a change.
