@@ -4,3 +4,4 @@ repair_log.jsonl
 .env
 repair_result.json
 review_result.json
+diagnosis_result.json

@@ -13,12 +13,29 @@ I am building them one at a time. An agent is added only when it has tests and h
 | # | Agent | What it does | Status |
 | --- | --- | --- | --- |
 | 1 | [**Repair agent**](repair-agent/) | Reads the CI logs of a failing pull request, commits a minimal fix (up to 3 attempts), or gives up and asks a person | **Built and tested** |
-| 2 | Diagnosis agent | Writes a root-cause report from logs, warnings and the branch state. Read-only | Planned |
+| 2 | [Diagnosis Agent](diagnosis_agent/) | Classifies failed jobs and routes each attempt to Repair or a human | Implemented and tested offline |
 | 3 | [Review Agent (Audit)](audit_agent/) | Reviews cumulative repairs for semantic risk | Rules implemented, optional LLM critic tested with mocks |
 | 4 | Data quality agent | Missing rates, ranges, duplicate keys, join row counts, rated critical / warning / info | Planned |
 | 5 | Statistical testing agent | `PROC COMPARE` against expected results, independent recalculation, reproducible ODS report | Planned |
 
 ## How the agents work together
+
+**Diagnosis -> Repair -> Review**
+
+```mermaid
+flowchart LR
+    A[Failed PR checks] --> B[Diagnosis]
+    B -->|Code issue| C[Repair]
+    B -->|Blocked or unknown| H[Human]
+    C --> D{CI}
+    D -->|Failure| B
+    D -->|Success| E[Review]
+    D -->|Incomplete or cancelled| H
+    E --> H
+```
+
+Diagnosis checks every failed job before each attempt. Repair stops after at most three commits.
+The final failure still gets a diagnosis for human handoff.
 
 **Generator-Critic Pattern.** The Repair Agent proposes and commits a bounded fix on the PR branch.
 After CI succeeds, the Audit Agent compares the original SAS files with the final version across all attempts.
@@ -26,6 +43,7 @@ A separate model call is optional. A person decides whether to merge.
 
 | Component | Responsibility |
 | --- | --- |
+| [Diagnosis Agent](diagnosis_agent/) | Identifies likely causes and can stop automatic edits |
 | [Repair Agent](repair-agent/) | Owns the repair loop and writes the PR summary |
 | [Review Agent (Audit)](audit_agent/) | Returns risk findings with no repository access |
 | [Shared services](shared/) | GitHub API, CI checks, edit guardrails and SAS log extraction |
@@ -37,6 +55,12 @@ A nearby error or stopped step within two lines raises a warning to critical.
 These labels help prioritize evidence. They do not change CI results.
 
 ## Agent handoff and evaluation
+
+Run `python evaluation/diagnosis_benchmark.py` from the repository root.
+All 27 synthetic cases matched their expected category and route. Nine reached Review.
+The 18 human handoffs produced zero commits. Review flagged the planted SUM-to-MEAN
+regression. The benchmark uses fake GitHub, scripted edits and simulated CI.
+See [diagnosis setup and limitations](diagnosis_agent/).
 
 The Repair Agent writes a versioned [JSON handoff](audit_agent/#read-the-report).
 Replay the read-only critic from the repository root with

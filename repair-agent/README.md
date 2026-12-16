@@ -6,6 +6,12 @@ For one pull request it loops, at most 3 times: read the CI logs, let the model 
 
 If the pull request branch is behind `main`, it first merges `main` into the branch and waits for CI to run again, because CI tests the pull request merged into `main`.
 
+## Diagnosis before repair
+
+[Diagnosis](../diagnosis_agent/) inspects each failure before the model proposes a change.
+Non-code or uncertain failures stop the loop. Add `--diagnosis-model MODEL_ID` for an
+optional independent model veto. Read `diagnosis_result.json` beside the repair and review reports.
+
 ## Layout
 
 | Path | Purpose |

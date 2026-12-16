@@ -45,16 +45,25 @@ def failed_step(job):
     return "?"
 
 
-def build_digest(gh, runs):
-    """Digest of every failed job in `runs` (workflow runs of one commit)."""
-    parts = []
+def failed_logs(gh, runs):
+    """Return every failed job, including explicit gaps in the evidence."""
     for run in runs:
-        if run.get("conclusion") not in ("failure", "timed_out"):
+        if run.get("conclusion") != "failure":
             continue
+        found = False
         for job in gh.jobs(run["id"]):
             if job.get("conclusion") != "failure":
                 continue
-            body = trim_log(gh.job_log(job["id"]))
-            parts.append(f"=== job '{job['name']}' failed at step '{failed_step(job)}' ===\n{body}")
-    digest = "\n\n".join(parts) or "(no failed job logs were found)"
-    return digest[:MAX_CHARS]
+            found = True
+            title = f"=== job '{job['name']}' failed at step '{failed_step(job)}' ==="
+            yield title, gh.job_log(job["id"])
+        if not found:
+            yield "No failed job found", ""
+
+
+def summarize(jobs):
+    return "\n\n".join(f"{title}\n{trim_log(body)}" for title, body in jobs)[:MAX_CHARS]
+
+
+def build_digest(gh, runs):
+    return summarize(failed_logs(gh, runs)) or "(no failed job logs were found)"

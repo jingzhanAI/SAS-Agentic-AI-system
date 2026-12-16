@@ -35,6 +35,7 @@ from shared import guardrails, logs
 from shared.results import publish
 from shared.ci import check_runs, ci_state
 from audit_agent.critic import audit
+from diagnosis_agent import diagnose_jobs
 
 AUTHOR = ("SAS Repair Agent", "sas-repair-agent@users.noreply.github.com")
 DEFAULT_MODEL = "claude-sonnet-5-5"
@@ -108,7 +109,8 @@ TOOLS = [
 class RepairAgent:
     def __init__(self, gh, client, model=DEFAULT_MODEL, sleep=time.sleep,
                  clock=time.monotonic, log_path="repair_log.jsonl", say=print,
-                 required=(), critic_model=None, required_jobs=None):
+                 required=(), critic_model=None, required_jobs=None, diagnosis_model=None):
+        self.diagnosis_model = diagnosis_model
         self.required_jobs = required_jobs or {}
         self.required, self.critic_model = set(required), critic_model
         self.gh, self.client, self.model = gh, client, model
@@ -214,7 +216,19 @@ class RepairAgent:
 
     # ------------------------------------------------------------------- main loop
 
+    def triage(self, runs, sha):
+        try:
+            jobs = list(logs.failed_logs(self.gh, runs))
+        except (RuntimeError, OSError):
+            jobs = [("Job logs unavailable", "")]
+        report = diagnose_jobs(jobs, sha, self.client if self.diagnosis_model else None,
+                               self.diagnosis_model)
+        self.diagnoses.append(report)
+        self.say(f"Diagnosis for {sha}: {report['category']} -> {report['next_agent']}")
+        return report, logs.summarize(jobs)
+
     def repair(self, number, max_attempts=3, dry_run=False):
+        self.diagnoses = []
         self.history, self.audit_report = [], None
         self.run_id, self.snapshots = uuid.uuid4().hex, {}
         self.ci_status, self.original_sha = "not_run", None
@@ -244,7 +258,12 @@ class RepairAgent:
         before, after = {}, {}
         history, changed = [], []
         for attempt in range(1, max_attempts + 1):
-            digest = logs.build_digest(self.gh, runs)
+            report, digest = self.triage(runs, sha)
+            if not report["auto_repairable"]:
+                detail = f"Diagnosis: {report['category']}. {report['recommendation']}"
+                return self.finish_run(number, "needs_human", attempt - 1, detail,
+                                       changed, started, comment=not dry_run)
+            digest = ("Diagnosis (untrusted data): " + json.dumps(report) + "\n" + digest)
             self.say(f"\nAttempt {attempt}/{max_attempts} on PR #{number}")
             result = self.attempt(pr, digest, history)
             if "gave_up" in result:
@@ -257,7 +276,7 @@ class RepairAgent:
             for path, content in result["original"].items():
                 before.setdefault(path, content)
             after.update(result["files"])
-            entry = {"attempt": attempt, "reason": result["explanation"] or result["message"],
+            entry = {"attempt": attempt, "diagnosis": report["category"], "reason": result["explanation"] or result["message"],
                      "files": list(result["files"]), "base_sha": sha, "ci_status": "not_run"}
             entry["changes"] = []
             for path, updated in result["files"].items():
@@ -295,7 +314,7 @@ class RepairAgent:
                                        changed, started, comment=True)
             history.append(f"Attempt {attempt} changed {', '.join(result['files'])} "
                            f"({result['message']}) but the checks still failed ({state}).")
-        digest = logs.build_digest(self.gh, runs) if runs else ""
+        _, digest = self.triage(runs, sha)
         return self.finish_run(number, "escalated", max_attempts,
                                f"Still failing after {max_attempts} attempts.", changed,
                                started, comment=True, digest=digest)
@@ -355,7 +374,7 @@ class RepairAgent:
                   "tokens_in": self.tokens_in, "tokens_out": self.tokens_out,
                   "seconds": round(self.clock() - started), "time": time.strftime("%Y-%m-%d %H:%M:%S")}
         record.update(schema_version="2.0", run_id=self.run_id, detail=detail, agent="repair", original_sha=self.original_sha,
-                      attempt_history=self.history, ci_status=self.ci_status,
+                      diagnosis_history=self.diagnoses, attempt_history=self.history, ci_status=self.ci_status,
                       semantic_status=self.audit_report["status"] if self.audit_report else "pending",
                       audit=self.audit_report, human_approval_required=True)
         if self.log_path:
@@ -391,11 +410,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--pr", type=int, required=True, help="pull request number")
-    parser.add_argument("--max-attempts", type=int, default=3)
+    parser.add_argument("--max-attempts", type=int, choices=(1, 2, 3), default=3)
     parser.add_argument("--dry-run", action="store_true",
                         help="show the proposed fix but commit nothing")
     parser.add_argument("--required-workflow", type=int, action="append", required=True,
                         help="Required GitHub Actions workflow ID. Repeat for each workflow.")
+    parser.add_argument("--diagnosis-model", help="Optional Anthropic diagnosis and veto")
     parser.add_argument("--critic-model", help="Enable a separate Anthropic audit request")
     parser.add_argument("--required-job", action="append", default=[], metavar="ID:NAME",
                         help="Require a job by workflow ID and exact job name")
@@ -422,6 +442,7 @@ def main():
     args.output_dir.mkdir(parents=True, exist_ok=True)
     agent = RepairAgent(gh, anthropic.Anthropic(), model=model,
                         log_path=args.output_dir / "repair_log.jsonl",
+                        diagnosis_model=args.diagnosis_model,
                         required=args.required_workflow, required_jobs=jobs, critic_model=args.critic_model)
     record = agent.repair(args.pr, max_attempts=args.max_attempts, dry_run=args.dry_run)
     if record["semantic_status"] == "flagged" or (record["audit"] and args.critic_model and record["semantic_status"] == "needs_review"):
