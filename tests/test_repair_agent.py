@@ -11,10 +11,11 @@ import unittest
 from types import SimpleNamespace as NS
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "agents"))
-sys.path.insert(0, os.path.dirname(ROOT))
+sys.path.insert(0, ROOT)
 from shared import guardrails, logs
-import repair_agent  # noqa: E402
+from orchestrator import Workflow
+from agents.repair_agent.agent import _block_param
+from shared.ci import ci_state
 
 BUGGY = """/* 10_validate.sas - data quality checks (Jia) */
 proc sql;
@@ -118,7 +119,7 @@ class FakeClient:
 
 def make_agent(gh, client, log_path=None):
     ticks = iter(range(0, 10_000))
-    return repair_agent.RepairAgent(gh, client, sleep=lambda s: None,
+    return Workflow(gh, client, sleep=lambda s: None,
                                     clock=lambda: next(ticks),
                                     log_path=log_path, say=lambda *a: None)
 
@@ -279,7 +280,7 @@ class ThinkingBlockTests(unittest.TestCase):
     def test_thinking_blocks_are_passed_back_unchanged(self):
         import anthropic
         block = anthropic.types.ThinkingBlock(type="thinking", thinking="check the log", signature="sig123")
-        param = repair_agent._block_param(block)
+        param = _block_param(block)
         self.assertEqual(param, {"type": "thinking", "thinking": "check the log", "signature": "sig123"})
 
     def test_agent_handles_a_reply_that_starts_with_thinking(self):
@@ -334,9 +335,9 @@ class LogAndStateTests(unittest.TestCase):
 
     def test_ci_state_uses_newest_run_per_workflow(self):
         newest_first = [run(2, conclusion="success"), run(1, conclusion="failure")]
-        self.assertEqual(repair_agent.ci_state(newest_first)[0], "success")
-        self.assertEqual(repair_agent.ci_state([run(3, status="in_progress", conclusion=None)])[0], "pending")
-        self.assertEqual(repair_agent.ci_state([])[0], "none")
+        self.assertEqual(ci_state(newest_first)[0], "success")
+        self.assertEqual(ci_state([run(3, status="in_progress", conclusion=None)])[0], "pending")
+        self.assertEqual(ci_state([])[0], "none")
 
 
 class LintTests(unittest.TestCase):

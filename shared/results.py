@@ -28,10 +28,12 @@ def publish(log_path, record, snapshots):
     write_json(directory / "diagnosis_result.json", {
         **common, **diagnosis, "diagnosis_history": history, "repair_status": record["repair_status"],
     })
-    review = record["audit"] or {"status": "pending", "reviewed_sha": None,
+    audit = record["audit"] or {"status": "pending", "reviewed_sha": None,
                                  "findings": [], "human_approval_required": True}
-    write_json(directory / "review_result.json", {**common, **review, "agent": "review"})
+    write_json(directory / "audit_result.json", {**common, **audit, "agent": "audit"})
+    # Compatibility for consumers of the original v2 filename.
+    write_json(directory / "review_result.json", {**common, **audit, "agent": "review"})
     write_json(directory / "repair_result.json", {
         **record, "legacy_outcome": record["outcome"], "outcome": record["repair_status"],
-        "changes": snapshots, "repaired_sha": review["reviewed_sha"],
+        "changes": snapshots, "repaired_sha": audit["reviewed_sha"],
     })

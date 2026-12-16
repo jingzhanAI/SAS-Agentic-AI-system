@@ -3,7 +3,7 @@ import argparse
 import json
 from pathlib import Path
 
-from diagnosis_agent import diagnose
+from .agent import diagnose
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)

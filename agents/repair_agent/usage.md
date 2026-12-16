@@ -1,15 +1,15 @@
-# SAS Repair Agent (phase 1)
+# SAS Repair Agent usage
 
-Fixes a failing pull request on its own: it reads the CI failure logs, inspects the
+Run the following commands from the repository root. The workflow fixes a failing pull request on its own: it reads the CI failure logs, inspects the
 SAS programs with tools, commits a fix to the PR branch, waits for CI, and retries
 up to 3 times. It never merges; a person reviews and merges.
 
 ```
-python agents\repair_agent.py --pr 13 --required-workflow 12345 --dry-run   # show the proposed fix only
-python agents\repair_agent.py --pr 13 --required-workflow 12345             # commit the fix and wait for CI
+python -m orchestrator --pr 13 --required-workflow 12345 --dry-run   # show the proposed fix only
+python -m orchestrator --pr 13 --required-workflow 12345             # commit the fix and wait for CI
 ```
 
-Setup (PowerShell): `pip install -r agents\requirements.txt`, then set
+Setup (PowerShell): `pip install -r requirements.txt`, then set
 `GITHUB_TOKEN` (fine-grained, this repository only: Contents and Pull requests
 read/write, **Actions read**) and `ANTHROPIC_API_KEY`. Optional: `ANTHROPIC_MODEL`.
 
@@ -41,6 +41,6 @@ Use `--required-job "12345:Run SAS"` for each required job by exact name, includ
 Missing checks stop repair after a wait. Skipped, cancelled and unknown results stop immediately.
 These inputs do not discover branch protection settings or third-party checks.
 
-Local rules run after a successful repair. Add `--critic-model MODEL_ID` to send
+Local rules run after a successful repair. Add `--audit-model MODEL_ID` to send
 the original and final changed files to Anthropic in a separate request.
 The CLI exits 2 for a flag or unresolved requested model review. Rules alone cannot approve a change.

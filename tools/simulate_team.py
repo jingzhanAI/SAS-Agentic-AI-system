@@ -137,7 +137,7 @@ VALIDATE_BUG = VALIDATE_FIXED.replace("missing(Height_cm)", "missing(Heigth_cm)"
 
 
 # Wave 4: bugs that have NO prepared fix. They are for testing the repair agent
-# (agents/repair_agent.py), which has to find the fix itself from the CI logs.
+# (agents/repair_agent/agent.py), which has to find the fix itself from the CI logs.
 # Run it after waves 1-3 are merged (it reads work.class_prep, created by 01_prep.sas).
 
 FREQ_TYPO = """/* 11_freq_table.sas - sex by BMI group counts (Ava) */

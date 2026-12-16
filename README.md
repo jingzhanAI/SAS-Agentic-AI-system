@@ -1,6 +1,6 @@
 # Enterprise SAS Multi-Agent AI System for Automated Code Repair, Data Quality and Statistical Validation
 
-AI agents that help a team check, repair and review **SAS 9.4** code inside a CI/CD pipeline. They work on pull requests: they read what failed, propose a fix or a report, and hand the result to a person.
+AI agents that help a team diagnose, repair and audit **SAS 9.4** code inside a CI/CD pipeline. They work on pull requests: they read what failed, propose a fix or a report, and hand the result to a person.
 
 > **AI proposes, people merge, scripts deploy.**
 
@@ -12,15 +12,15 @@ I am building them one at a time. An agent is added only when it has tests and h
 
 | # | Agent | What it does | Status |
 | --- | --- | --- | --- |
-| 1 | [**Repair agent**](repair-agent/) | Reads the CI logs of a failing pull request, commits a minimal fix (up to 3 attempts), or gives up and asks a person | **Built and tested** |
-| 2 | [Diagnosis Agent](diagnosis_agent/) | Classifies failed jobs and routes each attempt to Repair or a human | Implemented and tested offline |
-| 3 | [Review Agent (Audit)](audit_agent/) | Reviews cumulative repairs for semantic risk | Rules implemented, optional LLM critic tested with mocks |
+| 1 | [Diagnosis Agent](agents/diagnosis_agent/) | Classifies failed jobs and routes each attempt to Repair or a human | Implemented and tested offline |
+| 2 | [**Repair Agent**](agents/repair_agent/) | Reads the CI logs of a failing pull request, commits a minimal fix (up to 3 attempts), or gives up and asks a person | **Built and tested** |
+| 3 | [Audit Agent](agents/audit_agent/) | Checks cumulative repairs for semantic risk | Rules implemented, optional LLM critic tested with mocks |
 | 4 | Data quality agent | Missing rates, ranges, duplicate keys, join row counts, rated critical / warning / info | Planned |
 | 5 | Statistical testing agent | `PROC COMPARE` against expected results, independent recalculation, reproducible ODS report | Planned |
 
 ## How the agents work together
 
-**Diagnosis -> Repair -> Review**
+**Diagnosis → Repair → Audit**
 
 ```mermaid
 flowchart LR
@@ -29,7 +29,7 @@ flowchart LR
     B -->|Blocked or unknown| H[Human]
     C --> D{CI}
     D -->|Failure| B
-    D -->|Success| E[Review]
+    D -->|Success| E[Audit]
     D -->|Incomplete or cancelled| H
     E --> H
 ```
@@ -43,9 +43,10 @@ A separate model call is optional. A person decides whether to merge.
 
 | Component | Responsibility |
 | --- | --- |
-| [Diagnosis Agent](diagnosis_agent/) | Identifies likely causes and can stop automatic edits |
-| [Repair Agent](repair-agent/) | Owns the repair loop and writes the PR summary |
-| [Review Agent (Audit)](audit_agent/) | Returns risk findings with no repository access |
+| [Diagnosis Agent](agents/diagnosis_agent/) | Identifies likely causes and can stop automatic edits |
+| [Repair Agent](agents/repair_agent/) | Generates a bounded patch using SAS file tools |
+| [Audit Agent](agents/audit_agent/) | Returns risk findings with no repository access |
+| [Orchestrator](orchestrator/workflow.py) | Runs the three stages, submits commits, waits for CI and publishes results |
 | [Shared services](shared/) | GitHub API, CI checks, edit guardrails and SAS log extraction |
 | [Case studies](case-studies/) | Offline demonstrations using synthetic inputs |
 
@@ -54,17 +55,35 @@ generated missing values, division by zero and duplicate BY values in a MERGE.
 A nearby error or stopped step within two lines raises a warning to critical.
 These labels help prioritize evidence. They do not change CI results.
 
+## Run from the repository root
+
+Use Python 3.10+ and follow [Repair Agent setup](agents/repair_agent/) for credentials.
+The help commands below do not change any PRs.
+
+```sh
+python -m pip install -r requirements.txt
+python -m orchestrator --help
+python -m agents.diagnosis_agent --help
+python -m agents.audit_agent --help
+python -m unittest discover -s tests
+python -m unittest discover -s case-studies/sas-installation-recovery
+```
+
+Each completed run publishes `diagnosis_result.json`, `repair_result.json` and
+`audit_result.json` in the chosen private output directory. The [Audit Agent](agents/audit_agent/)
+includes both the independent CLI and the critic used by the orchestrator.
+
 ## Agent handoff and evaluation
 
 Run `python evaluation/diagnosis_benchmark.py` from the repository root.
-All 27 synthetic cases matched their expected category and route. Nine reached Review.
-The 18 human handoffs produced zero commits. Review flagged the planted SUM-to-MEAN
+All 27 synthetic cases matched their expected category and route. Nine reached Audit.
+The 18 human handoffs produced zero commits. Audit flagged the planted SUM-to-MEAN
 regression. The benchmark uses fake GitHub, scripted edits and simulated CI.
-See [diagnosis setup and limitations](diagnosis_agent/).
+See [diagnosis setup and limitations](agents/diagnosis_agent/).
 
-The Repair Agent writes a versioned [JSON handoff](audit_agent/#read-the-report).
+The orchestrator writes a versioned [JSON handoff](agents/audit_agent/#read-the-report).
 Replay the read-only critic from the repository root with
-`python -m review_agent path/to/repair_result.json`. No GitHub credentials are required.
+`python -m agents.audit_agent path/to/repair_result.json`. No GitHub credentials are required.
 
 Run `python evaluation/benchmark.py` for [20 synthetic SAS cases](evaluation/cases.json).
 The local rules flagged 10 of 10 seeded risks, flagged none of 8 routine edits and
@@ -86,7 +105,7 @@ It does not measure LLM accuracy or production performance. An unflagged change 
 
 ## Repair agent in short
 
-For one pull request it loops, at most 3 times: read the CI logs, let the model inspect the SAS files with tools, check the change against the guardrails, commit it to the pull request branch, wait for CI, retry on a new failure. If the branch is behind `main`, it first merges `main` into it, because CI tests the pull request merged into `main`. Details, usage and the unit tests are in [`repair-agent/`](repair-agent/).
+For one pull request it loops, at most 3 times: read the CI logs, let the model inspect the SAS files with tools, check the change against the guardrails, commit it to the pull request branch, wait for CI, retry on a new failure. If the branch is behind `main`, it first merges `main` into it, because CI tests the pull request merged into `main`. Details, usage and the unit tests are in [`agents/repair_agent/`](agents/repair_agent/).
 
 ## Safety
 

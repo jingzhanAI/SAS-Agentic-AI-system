@@ -6,7 +6,8 @@ from unittest import TestCase
 from unittest.mock import Mock
 
 from test_repair_agent import BUGGY, FIXED, SAS_LOG, FakeClient, FakeGitHub, make_agent, reply, run, tool
-from diagnosis_agent import diagnose, diagnose_jobs, SYSTEM_PROMPT
+from agents.diagnosis_agent import diagnose, diagnose_jobs
+from agents.diagnosis_agent.prompts import SYSTEM_PROMPT
 
 
 class DiagnosisTests(TestCase):

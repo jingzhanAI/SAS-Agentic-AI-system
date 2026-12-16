@@ -5,7 +5,7 @@ from pathlib import Path
 from collections import Counter
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "repair-agent" / "tests"))
+sys.path.insert(0, str(ROOT / "tests"))
 from test_repair_agent import BUGGY, FIXED, FakeClient, FakeGitHub, make_agent, reply, run, tool
 
 
@@ -36,7 +36,7 @@ def evaluate(cases):
             flow_ok = (len(gh.commits) == 1 and record["ci_status"] == "success"
                        and record["semantic_status"] == expected
                        and record["audit"]["reviewed_sha"] == gh.commits[0]["sha"])
-            counts["reviewed"] += int(bool(record["audit"]))
+            counts["audited"] += int(bool(record["audit"]))
             counts["flagged"] += record["semantic_status"] == "flagged"
         counts["category_correct"] += category_ok
         counts["route_correct"] += route_ok

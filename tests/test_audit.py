@@ -4,7 +4,7 @@ import unittest
 from unittest.mock import Mock
 
 from test_repair_agent import BUGGY, FIXED, FakeClient, FakeGitHub, make_agent, reply, run, tool
-from audit_agent.critic import audit
+from agents.audit_agent import audit
 from shared.ci import check_runs, ci_state
 from shared.logs import trim_log
 

@@ -20,46 +20,46 @@ Malformed responses and model failures route to a person. Keep sensitive log con
 From the repository root, use Python 3.10 or later. These commands work offline.
 
 ```powershell
-python -m diagnosis_agent path/to/sas.log
+python -m agents.diagnosis_agent path/to/sas.log
 python evaluation/diagnosis_benchmark.py
 python evaluation/benchmark.py
 ```
 
-For optional model analysis, install the [repair dependencies](../repair-agent/agents/requirements.txt),
+For optional model analysis, install the [repair dependencies](../../requirements.txt),
 set `ANTHROPIC_API_KEY` and add `--model MODEL_ID` to the first command.
 
 ## PR workflow
 
-Follow [Repair Agent setup](../repair-agent/README.md). Run from the repository root.
+Follow [Repair Agent setup](../repair_agent/README.md). Run from the repository root.
 Replace the example PR, workflow ID and job name with values from the target repository.
 
 ```powershell
-python repair-agent/agents/repair_agent.py --pr 24 --required-workflow 12345 --required-job "12345:Run SAS" --output-dir private-run --dry-run
+python -m orchestrator --pr 24 --required-workflow 12345 --required-job "12345:Run SAS" --output-dir private-run --dry-run
 ```
 
-Dry run can call the repair model but stops before committing or running Review.
+Dry run can call the repair model but stops before committing or running Audit.
 Removing the dry-run option permits PR updates and commits. Add
-`--diagnosis-model MODEL_ID` and `--critic-model MODEL_ID` for independent Anthropic requests.
-The default diagnostic and review paths are local rules. The repair generator uses Anthropic.
+`--diagnosis-model MODEL_ID` and `--audit-model MODEL_ID` for independent Anthropic requests.
+The default diagnostic and audit paths are local rules. The repair generator uses Anthropic.
 
 Each new failed commit gets a fresh diagnosis, including the final failed attempt.
 The repair budget still applies even if the last diagnosis recommends repair.
-Review runs only after a repair passes CI and checks all edits together.
+Audit runs only after a repair passes CI and checks all edits together.
 A human decides whether to merge.
 
 ## Results
 
 Use a private output directory per concurrent run. Each completed run writes
-`diagnosis_result.json`, `repair_result.json`, `review_result.json` and appends
+`diagnosis_result.json`, `repair_result.json`, `audit_result.json` and appends
 `repair_log.jsonl`. Match the run ID and PR across files. The diagnosis refers to
-the failing SHA, while the review refers to the repaired SHA. The shared CI status
+the failing SHA, while the audit refers to the repaired SHA. The shared CI status
 describes the final run outcome. Read diagnosis_history for earlier failures.
 When no diagnosis ran, category is `not_run`. The standalone command prints its
 diagnosis to stdout without creating PR artifacts.
 
 ## Evaluation limits
 
-The [27 labeled fixtures](../evaluation/diagnosis_cases.json) exercise the real routing
+The [27 labeled fixtures](../../evaluation/diagnosis_cases.json) exercise the real routing
 loop with fake GitHub, scripted repair output and simulated CI. Nine route to Repair
 and 18 require human intervention. The benchmark deliberately reuses one SAS program
 to isolate routing from code generation. One synthetic edit replaces SUM with MEAN.

@@ -5,3 +5,4 @@ repair_log.jsonl
 repair_result.json
 review_result.json
 diagnosis_result.json
+audit_result.json
