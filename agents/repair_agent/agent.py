@@ -36,6 +36,20 @@ TOOLS = [
 
 
 class RepairAgent:
+    @staticmethod
+    def repair_terminator(path, source, diagnosis):
+        """Correct one extra or transposed letter in the final RUN statement."""
+        last = source.rstrip().split("\n")[-1]
+        if (guardrails.check_path(path) or diagnosis.get("category") != "syntax"
+                or diagnosis.get("auto_repairable") is not True
+                or last.lower() not in {"rnu;", "runx;", "runn;", "runnn;"} or source.count(last) != 1):
+            return {"gave_up": "No unique approved terminator correction"}
+        fixed = source.replace(last, "run;")
+        reason = guardrails.check_change(source, fixed)
+        if reason:
+            return {"gave_up": reason}
+        return {"files": {path: fixed}, "explanation": "SAS syntax error at invalid RUN terminator"}
+
     def __init__(self, gh, client, model):
         self.gh, self.client, self.model = gh, client, model
         self.tokens_in = self.tokens_out = 0

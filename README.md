@@ -4,6 +4,20 @@ AI agents that help a team diagnose, repair, audit and check the outputs of **SA
 
 > **AI proposes, people merge, scripts deploy.**
 
+## Phase 10 release integration
+
+[release_gate.py](release_gate.py) is the five-agent CLI used by the [Windows SAS workflow](https://github.com/jingzhanAI/SAS-Workflow-Automation/blob/main/.github/workflows/sas-ci.yml). The workflow pins this repository by full commit. Run from a clean agent checkout after the workflow's CI profile has produced evidence for the same SHA.
+
+```powershell
+$root = "../SAS-Workflow-Automation"
+$env:GITHUB_SHA = git -C $root rev-parse HEAD
+python release_gate.py $root --sha $env:GITHUB_SHA
+```
+
+The default path requires only Python and local SAS. Data Quality and Statistical Testing verify the actual school export. Diagnosis, Repair and Audit exercise a syntax failure in an isolated copy of 01_prep.sas. Only a restoration matching the reference can execute. A SAS rerun and exact PROC COMPARE must pass. On an upstream failure use --failed for triage and a possible proposal. This always exits unsuccessfully. Real changes require human review.
+
+For trusted synthetic data only, install requirements.txt, provide ANTHROPIC_API_KEY privately and pass --model with an accessible model ID to opt in to external review and generation. The CLI supplies a single in-memory SAS file to Repair. Audit has no write tools. Model responses cannot approve deployment. The CI default makes no model requests. See [release evidence](https://github.com/jingzhanAI/SAS-Workflow-Automation/blob/main/docs/phase10.md).
+
 Part of my [Agentic AI System](https://github.com/jingzhanAI/Agentic-AI-system) portfolio. The pipeline these agents run in (lint rules, a real SAS run on a self-hosted Windows runner, approved and versioned releases, rollback) is in **[SAS-Workflow-Automation](https://github.com/jingzhanAI/SAS-Workflow-Automation)**, whose README has screenshots and the test results.
 
 ## Agents

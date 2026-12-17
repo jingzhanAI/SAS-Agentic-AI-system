@@ -57,7 +57,7 @@ def run_sas(executable, values, expected, ods_path=None):
         result = subprocess.run(
             [str(Path(executable).resolve()), "-sysin", str(Path(__file__).with_name("compare.sas").resolve()),
              "-log", str(root / "run.log"), "-print", str(root / "run.lst"),
-             "-noterminal", "-nosplash"], cwd=root, timeout=180, capture_output=True,
+             "-noterminal", "-nosplash", "-sasuser", str(root)], cwd=root, timeout=180, capture_output=True,
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         if result.returncode:
             raise subprocess.CalledProcessError(result.returncode, "sas")

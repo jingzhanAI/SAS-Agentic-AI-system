@@ -36,6 +36,9 @@ def diagnose(text, sha=None, client=None, model=None):
     files = []
     for raw in text.splitlines():
         line = TIMESTAMP_RE.sub("", raw).strip()
+        # SAS repeats the page numbers after the actual diagnostics.
+        if re.fullmatch(r"ERROR: Errors printed on pages? [0-9, -]+\.", line, re.I):
+            continue
         match = re.match(r"FAIL\s+([\w.-]+\.sas)\b", line, re.I)
         if match and match[1] not in files:
             files.append(match[1])
