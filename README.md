@@ -4,6 +4,10 @@ AI agents that help a team diagnose, repair, audit and check the outputs of **SA
 
 > **AI proposes, people merge, scripts deploy.**
 
+## Phase 12 evaluation dashboard
+
+[Explore 60 SAS fault variants](evaluation/phase12/) across six families including 20 held-out cases. The [offline dashboard](evaluation/phase12/dashboard.html) shows repairs, critic evidence, SAS outcomes, recorded token costs and latency. Download the HTML and open it locally. [Run the evaluation](observatory.py) or replay the decisions without a model login.
+
 ## Phase 11 live SAS repair evaluation
 
 [Results and reproduction](evaluation/phase11.md) cover five bounded SQL faults, ten live Claude calls and one independent negative control. All five repaired queries matched the SAS reference. The critic flagged a separate wrong join. CI replays the recorded decisions against local SAS without credentials.

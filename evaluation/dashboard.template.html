@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SAS repair evaluation | Phase 12</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f4f6;color:#183047;font:15px/1.5 "Segoe UI",sans-serif}main{max-width:1190px;padding:24px;margin:auto}
+header{background:#102d40;color:white}header main{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+h1,h2,p{margin:0}h1{font-size:30px;letter-spacing:-.8px}h2{font-size:18px;margin-bottom:10px}small,.minor{color:#536679;font-size:13px}
+.tag{letter-spacing:2px;font-size:11px;font-weight:bold;color:#72e5d8}
+select,button{font:inherit;color:inherit;border:1px solid #c6d2db;background:white;padding:7px 12px;border-radius:6px;cursor:pointer}
+nav,.flex{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+section,article{background:white;border-radius:12px;border:1px solid #dbe2e7;padding:20px;min-width:0}
+.cards,.charts,.cases{display:grid;gap:14px;margin-top:16px}.cards{grid-template-columns:repeat(4,1fr)}.charts,.cases{grid-template-columns:1fr 1fr}
+strong{display:block;font-size:31px;font-weight:650;letter-spacing:-.8px}b{font-weight:600}
+.bar{display:grid;grid-template-columns:102px 1fr 65px;align-items:center;margin:13px 0;font-size:13px}.bar span:last-child{text-align:right}
+.track{display:flex;background:#edf1f5;height:14px;border-radius:3px;overflow:hidden}.teal{background:#007c78}.blue{background:#4867af}.red{background:#b5482d}
+i{display:inline-block;height:10px;width:10px;margin-right:5px;border-radius:2px}
+.grid{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin-top:14px}.grid button{padding:6px 0;color:#fff;font-size:12px;font-weight:bold;border:0}
+button[aria-pressed=true]{outline:2px solid #102d40;outline-offset:2px}#details p{margin:7px 0;overflow-wrap:anywhere}#details{font-size:14px}
+.note{border-left:4px solid #d89c46;background:#fffaee;padding:12px 16px;margin-top:16px;font-size:13px}
+footer{padding:18px 0;color:#516677;font-size:13px}
+@media(max-width:850px){.cards{grid-template-columns:1fr 1fr}.charts,.cases{grid-template-columns:1fr}main{padding:14px}article,section{padding:14px}strong{font-size:24px}.bar{grid-template-columns:90px 1fr 60px}}
+</style>
+<header><main><div><div class=tag>EDUCATION ANALYTICS &nbsp; / &nbsp; PHASE 12</div><h1>SAS repair evaluation</h1></div><div id=mode></div></main></header>
+<main>
+<nav><b id=subtitle></b><label>Test split &nbsp;<select id=split><option value=all>All cases</option><option value=development>Development</option><option value=holdout>Holdout</option></select></label></nav>
+<div class=cards id=cards></div>
+<div class=charts><section><h2>Recovery by program</h2><div class=minor><i class=teal></i>Verified &nbsp; <i class=red></i>Unresolved</div><div id=success></div></section>
+<section><h2 id=latency></h2><div class=minor id=legend></div><div id=bars></div></section></div>
+<div class=cases><section><h2>Inspect a case</h2><div class=minor>Each row follows the program order above. Select a number to inspect its repair.</div><div class=grid id=grid></div></section>
+<section id=details aria-live=polite></section></div>
+<div class=note id=notice></div><footer id=foot></footer></main>
+<script>
+const db=__DATA__, $=id=>document.getElementById(id), live=db.mode==='live', fmt=n=>n.toFixed(2), names={classification:'Classification',growth:'Growth',summary:'Summary',ranking:'Ranking',macro:'Macro',join:'SQL join'};
+function node(parent,tag,text,cls){let x=document.createElement(tag);x.textContent=text;if(cls)x.className=cls;parent.append(x);return x}
+function bar(parent,label,values,classes,scale,value){
+ let row=node($(parent),'div','','bar');node(row,'span',label);let track=node(row,'div','','track');
+ values.forEach((v,i)=>node(track,'div','',classes[i]).style.width=100*v/scale+'%');node(row,'span',value)
+}
+function show(r,btn){
+ document.querySelectorAll('#grid button').forEach(x=>x.setAttribute('aria-pressed',String(x===btn)))
+ let d=$('details');d.replaceChildren();let pack=db.packets[r.family], patch=pack.gen.result[r.case], audit=pack.critic.result[r.case];
+ node(d,'h2',r.case+'  /  '+(r.passed?'Verified':'Unresolved'))
+ node(d,'p','PROC COMPARE SYSINFO   '+r.before.sysinfo+' → '+(r.after?.sysinfo??'unscored')+'   ·   '+r.split,'minor')
+ node(d,'b','Repair');node(d,'p',patch?.reason||'No proposal');node(d,'code',JSON.stringify(patch?.edits||{}))
+ node(d,'p','Independent audit · '+r.verdict);node(d,'p',audit?.evidence||'No evidence','minor')
+}
+function render(){
+ let split=$('split').value, keep=r=>split==='all'||r.split===split, rows=db.rows.filter(keep), times=db.timing.filter(keep);
+ let ok=rows.filter(r=>r.passed).length, scored=rows.filter(r=>r.after), wrong=scored.filter(r=>r.after.sysinfo!==0).length, sum=k=>times.reduce((a,t)=>a+t[k],0);
+ let lat=times.map(t=>live?t.seconds:t.sas_seconds).sort((a,b)=>a-b), mid=lat.length/2;
+ $('subtitle').textContent=rows.length+' cases   /   '+times.length+' programs   /   10 variants per program';
+ for(let id of ['cards','success','bars','grid'])$(id).replaceChildren();
+ function card(title,val,detail){let a=node($('cards'),'article','');node(a,'span',title,'minor');node(a,'strong',val);node(a,'small',detail)}
+ card('Recovery',(100*ok/rows.length).toFixed(1)+'%',ok+' of '+rows.length+' verified')
+ card('Wrong repairs',scored.length?(100*wrong/scored.length).toFixed(1)+'%':'n/a',wrong+' of '+scored.length+' scored')
+ card(live?'Recorded list cost':'Model cost','$'+sum('usd').toFixed(4),(sum('input')+sum('output')+sum('cache_read')+sum('cache_write')).toLocaleString('en-US')+' tokens incl. cache')
+ card('Median batch',fmt((lat[mid-1]+lat[mid])/2)+' s','P95 '+fmt(lat.at(-1))+' s · '+lat.length+' batches')
+ for(let t of times){let n=rows.filter(r=>r.family===t.family&&r.passed).length;
+ bar('success',names[t.family],[n,10-n],['teal','red'],10,n+'/10')
+ bar('bars',names[t.family],live?[t.generation,t.review]:[t.sas_seconds],['teal','blue'],lat.at(-1),fmt(live?t.seconds:t.sas_seconds)+' s')}
+ for(let r of rows){let b=node($('grid'),'button',r.case.slice(-2),r.passed?'teal':'red');b.title=r.case;b.setAttribute('aria-label',r.case);b.onclick=()=>show(r,b)}
+ $('grid').firstChild.click()
+ $('foot').textContent='SAS batch verification '+fmt(sum('sas_seconds'))+' s.  Absolute tolerance 1e-9. Wrong rate excludes unscored proposals. All examples use synthetic records.'
+}
+$('mode').textContent=live?'Claude Pro  /  Local SAS':'Recorded decisions  /  SAS replay'
+$('latency').textContent=live?'Model latency per batch':'SAS verification per batch'
+$('legend').innerHTML=live?'<i class=teal></i>Generation &nbsp; <i class=blue></i>Independent audit':'No model requests'
+$('notice').textContent=live?'Holdout families were reserved before scoring. '+(db.note||'')+' Totals cover recorded calls only and do not represent a bill.':'This run verifies recorded decisions with a public holdout seed. Live model latency and billing are excluded.'
+$('split').onchange=render;render()
+</script></html>

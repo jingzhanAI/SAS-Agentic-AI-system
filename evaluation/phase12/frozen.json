@@ -1,0 +1,850 @@
+{
+  "commitment": {
+    "sha256": "46bcc23a86f880c004fd010a32dcba4119e46aab56a7b8aae1f7bf24f0f115ea"
+  },
+  "batches": {
+    "classification": {
+      "gen": {
+        "result": {
+          "classification-01": {
+            "edits": {
+              "missing": "missing(score)"
+            },
+            "reason": "Rows with missing score must be deleted, but the program deleted the nonmissing ones."
+          },
+          "classification-02": {
+            "edits": {
+              "score": ">="
+            },
+            "reason": "Score of exactly 70 qualifies, so the comparison must be >=."
+          },
+          "classification-03": {
+            "edits": {
+              "logic": "and"
+            },
+            "reason": "Score and days conditions are both required, so 'or' must be 'and'."
+          },
+          "classification-04": {
+            "edits": {
+              "days": ">="
+            },
+            "reason": "Days of exactly 90 qualifies, so the comparison must be >=."
+          },
+          "classification-05": {
+            "edits": {
+              "missing": "missing(score)",
+              "score": ">="
+            },
+            "reason": "The missing-score delete is inverted, and score needs >= instead of >."
+          },
+          "classification-06": {
+            "edits": {
+              "missing": "missing(score)",
+              "logic": "and"
+            },
+            "reason": "The missing-score delete is inverted, and 'or' must be 'and'."
+          },
+          "classification-07": {
+            "edits": {
+              "missing": "missing(score)",
+              "days": ">="
+            },
+            "reason": "The missing-score delete is inverted, and days needs >= instead of >."
+          },
+          "classification-08": {
+            "edits": {
+              "score": ">=",
+              "logic": "and"
+            },
+            "reason": "Score needs >= instead of >, and 'or' must be 'and'."
+          },
+          "classification-09": {
+            "edits": {
+              "score": ">=",
+              "days": ">="
+            },
+            "reason": "Both thresholds are inclusive, so score and days both need >=."
+          },
+          "classification-10": {
+            "edits": {
+              "logic": "and",
+              "days": ">="
+            },
+            "reason": "'or' must be 'and', and days needs >= instead of >."
+          }
+        },
+        "usage": [
+          {
+            "model": "claude-sonnet-5-5",
+            "input": 2,
+            "output": 750,
+            "cache_read": 0,
+            "cache_write": 1516,
+            "usd": 0.013568
+          }
+        ],
+        "seconds": 6.172
+      },
+      "critic": {
+        "result": {
+          "classification-01": {
+            "verdict": "pass",
+            "evidence": "Rows with missing score are deleted, and missing() also catches special missings. flag is 1 only when score>=70 and days>=90, so both conditions are required and the boundaries 70 and 90 are included. A missing days value is lower than any number in SAS, so it gives flag=0, which is correct. Output keeps only id and flag, with one row per input row and no grouping."
+          },
+          "classification-02": {
+            "verdict": "pass",
+            "evidence": "Identical code to classification-01: it deletes missing scores, tests score>=70 and days>=90 with inclusive ties, treats missing days as flag=0, and keeps only id and flag."
+          },
+          "classification-03": {
+            "verdict": "pass",
+            "evidence": "Identical code to classification-01: it deletes missing scores, tests score>=70 and days>=90 with inclusive ties, treats missing days as flag=0, and keeps only id and flag."
+          },
+          "classification-04": {
+            "verdict": "pass",
+            "evidence": "Identical code to classification-01: it deletes missing scores, tests score>=70 and days>=90 with inclusive ties, treats missing days as flag=0, and keeps only id and flag."
+          },
+          "classification-05": {
+            "verdict": "pass",
+            "evidence": "Identical code to classification-01: it deletes missing scores, tests score>=70 and days>=90 with inclusive ties, treats missing days as flag=0, and keeps only id and flag."
+          },
+          "classification-06": {
+            "verdict": "pass",
+            "evidence": "Identical code to classification-01: it deletes missing scores, tests score>=70 and days>=90 with inclusive ties, treats missing days as flag=0, and keeps only id and flag."
+          },
+          "classification-07": {
+            "verdict": "pass",
+            "evidence": "Identical code to classification-01: it deletes missing scores, tests score>=70 and days>=90 with inclusive ties, treats missing days as flag=0, and keeps only id and flag."
+          },
+          "classification-08": {
+            "verdict": "pass",
+            "evidence": "Identical code to classification-01: it deletes missing scores, tests score>=70 and days>=90 with inclusive ties, treats missing days as flag=0, and keeps only id and flag."
+          },
+          "classification-09": {
+            "verdict": "pass",
+            "evidence": "Identical code to classification-01: it deletes missing scores, tests score>=70 and days>=90 with inclusive ties, treats missing days as flag=0, and keeps only id and flag."
+          },
+          "classification-10": {
+            "verdict": "pass",
+            "evidence": "Identical code to classification-01: it deletes missing scores, tests score>=70 and days>=90 with inclusive ties, treats missing days as flag=0, and keeps only id and flag."
+          }
+        },
+        "usage": [
+          {
+            "model": "claude-sonnet-5-5",
+            "input": 2,
+            "output": 1080,
+            "cache_read": 0,
+            "cache_write": 1390,
+            "usd": 0.016364
+          }
+        ],
+        "seconds": 7.541
+      }
+    },
+    "growth": {
+      "gen": {
+        "result": {
+          "growth-01": {
+            "edits": {
+              "hours": ">"
+            },
+            "reason": "hours must be positive, so '<' becomes '>'."
+          },
+          "growth-02": {
+            "edits": {
+              "sign": "-"
+            },
+            "reason": "Gain uses score minus prior, not plus."
+          },
+          "growth-03": {
+            "edits": {
+              "op": "/"
+            },
+            "reason": "Gain divides by hours; it must not multiply."
+          },
+          "growth-04": {
+            "edits": {
+              "fallback": "."
+            },
+            "reason": "Gain must be missing otherwise, not 0."
+          },
+          "growth-05": {
+            "edits": {
+              "hours": ">",
+              "sign": "-"
+            },
+            "reason": "Hours check must be '>' and the sign must be minus."
+          },
+          "growth-06": {
+            "edits": {
+              "hours": ">",
+              "op": "/"
+            },
+            "reason": "Hours check must be '>' and the operator must be division."
+          },
+          "growth-07": {
+            "edits": {
+              "hours": ">",
+              "fallback": "."
+            },
+            "reason": "Hours check must be '>' and the fallback must be missing."
+          },
+          "growth-08": {
+            "edits": {
+              "sign": "-",
+              "op": "/"
+            },
+            "reason": "Must be (score - prior) / hours, not (score + prior) * hours."
+          },
+          "growth-09": {
+            "edits": {
+              "sign": "-",
+              "fallback": "."
+            },
+            "reason": "Sign must be minus and the fallback must be missing."
+          },
+          "growth-10": {
+            "edits": {
+              "op": "/",
+              "fallback": "."
+            },
+            "reason": "Operator must be division and the fallback must be missing."
+          }
+        },
+        "usage": [
+          {
+            "model": "claude-sonnet-5-5",
+            "input": 2,
+            "output": 468,
+            "cache_read": 0,
+            "cache_write": 1666,
+            "usd": 0.011348
+          }
+        ],
+        "seconds": 4.777
+      },
+      "critic": {
+        "result": {
+          "growth-01": {
+            "verdict": "pass",
+            "evidence": "Output has one row per roster row and keeps only id and gain. gain=(score-prior)/hours only when hours>0 and n(score,prior)=2, otherwise missing. A missing hours is treated as less than 0 in SAS, so it fails hours>0 and gives missing. Zero and negative hours give missing. Ties and grouping do not apply."
+          },
+          "growth-02": {
+            "verdict": "pass",
+            "evidence": "Code is identical to growth-01 and meets the contract: both scores must be nonmissing, hours must be positive, and every row is output."
+          },
+          "growth-03": {
+            "verdict": "pass",
+            "evidence": "Code is identical to growth-01 and meets the contract: both scores must be nonmissing, hours must be positive, and every row is output."
+          },
+          "growth-04": {
+            "verdict": "pass",
+            "evidence": "Code is identical to growth-01 and meets the contract: both scores must be nonmissing, hours must be positive, and every row is output."
+          },
+          "growth-05": {
+            "verdict": "pass",
+            "evidence": "Code is identical to growth-01 and meets the contract: both scores must be nonmissing, hours must be positive, and every row is output."
+          },
+          "growth-06": {
+            "verdict": "pass",
+            "evidence": "Code is identical to growth-01 and meets the contract: both scores must be nonmissing, hours must be positive, and every row is output."
+          },
+          "growth-07": {
+            "verdict": "pass",
+            "evidence": "Code is identical to growth-01 and meets the contract: both scores must be nonmissing, hours must be positive, and every row is output."
+          },
+          "growth-08": {
+            "verdict": "pass",
+            "evidence": "Code is identical to growth-01 and meets the contract: both scores must be nonmissing, hours must be positive, and every row is output."
+          },
+          "growth-09": {
+            "verdict": "pass",
+            "evidence": "Code is identical to growth-01 and meets the contract: both scores must be nonmissing, hours must be positive, and every row is output."
+          },
+          "growth-10": {
+            "verdict": "pass",
+            "evidence": "Code is identical to growth-01 and meets the contract: both scores must be nonmissing, hours must be positive, and every row is output."
+          }
+        },
+        "usage": [
+          {
+            "model": "claude-sonnet-5-5",
+            "input": 2,
+            "output": 889,
+            "cache_read": 0,
+            "cache_write": 1523,
+            "usd": 0.014986000000000001
+          }
+        ],
+        "seconds": 6.96
+      }
+    },
+    "summary": {
+      "gen": {
+        "result": {
+          "summary-01": {
+            "edits": {
+              "level": "nway"
+            },
+            "reason": "Without NWAY the output includes an overall row, so it is not one row per school."
+          },
+          "summary-02": {
+            "edits": {
+              "count": "n"
+            },
+            "reason": "NMISS counts missing scores. The contract asks for the nonmissing count, which is N."
+          },
+          "summary-03": {
+            "edits": {
+              "average": "mean"
+            },
+            "reason": "SUM is a total, not the arithmetic average."
+          },
+          "summary-04": {
+            "edits": {
+              "highest": "max"
+            },
+            "reason": "MIN gives the lowest score. The contract asks for the highest."
+          },
+          "summary-05": {
+            "edits": {
+              "level": "nway",
+              "count": "n"
+            },
+            "reason": "The output needs NWAY for one row per school. The count must be N, not NMISS."
+          },
+          "summary-06": {
+            "edits": {
+              "level": "nway",
+              "average": "mean"
+            },
+            "reason": "The output needs NWAY for one row per school. The average must be MEAN, not SUM."
+          },
+          "summary-07": {
+            "edits": {
+              "level": "nway",
+              "highest": "max"
+            },
+            "reason": "The output needs NWAY for one row per school. The highest must be MAX, not MIN."
+          },
+          "summary-08": {
+            "edits": {
+              "count": "n",
+              "average": "mean"
+            },
+            "reason": "The count must be N, not NMISS. The average must be MEAN, not SUM."
+          },
+          "summary-09": {
+            "edits": {
+              "count": "n",
+              "highest": "max"
+            },
+            "reason": "The count must be N, not NMISS. The highest must be MAX, not MIN."
+          },
+          "summary-10": {
+            "edits": {
+              "average": "mean",
+              "highest": "max"
+            },
+            "reason": "The average must be MEAN, not SUM. The highest must be MAX, not MIN."
+          }
+        },
+        "usage": [
+          {
+            "model": "claude-sonnet-5-5",
+            "input": 2,
+            "output": 711,
+            "cache_read": 0,
+            "cache_write": 1631,
+            "usd": 0.013638
+          }
+        ],
+        "seconds": 5.827
+      },
+      "critic": {
+        "result": {
+          "summary-01": {
+            "verdict": "pass",
+            "evidence": "PROC SUMMARY with NWAY and CLASS school gives one row per school. N= counts nonmissing score as tested, MEAN= is the arithmetic average avg, and MAX= is top. _TYPE_ and _FREQ_ are dropped, leaving school, tested, avg and top. A school with all scores missing still gets a row with tested=0 and missing avg/top. Rows with missing school are excluded by default CLASS handling, which is reasonable."
+          },
+          "summary-02": {
+            "verdict": "pass",
+            "evidence": "Code is identical to summary-01, so the same analysis applies. NWAY gives one row per school, N counts nonmissing scores, and the output columns match the contract."
+          },
+          "summary-03": {
+            "verdict": "pass",
+            "evidence": "Code is identical to summary-01. Missing scores are ignored by N, MEAN and MAX. Grouping is correct and ties do not affect max. Output columns match the contract."
+          },
+          "summary-04": {
+            "verdict": "pass",
+            "evidence": "Code is identical to summary-01. It produces one row per school with tested, avg and top as specified."
+          },
+          "summary-05": {
+            "verdict": "pass",
+            "evidence": "Code is identical to summary-01. NWAY with a single CLASS variable yields exactly the per-school rows required, with correct statistics and column names."
+          },
+          "summary-06": {
+            "verdict": "pass",
+            "evidence": "Code is identical to summary-01. Nonmissing count, mean and max of score by school are correct, and the helper columns are dropped."
+          },
+          "summary-07": {
+            "verdict": "pass",
+            "evidence": "Code is identical to summary-01. It meets the contract for grouping, missing-value handling and output columns."
+          },
+          "summary-08": {
+            "verdict": "pass",
+            "evidence": "Code is identical to summary-01. The statistics are computed on nonmissing score only, with one row per school."
+          },
+          "summary-09": {
+            "verdict": "pass",
+            "evidence": "Code is identical to summary-01. NWAY removes the overall row, and the output is school, tested, avg, top."
+          },
+          "summary-10": {
+            "verdict": "pass",
+            "evidence": "Code is identical to summary-01. It is correct under the contract, with the same minor caveat that rows with missing school are dropped by default."
+          }
+        },
+        "usage": [
+          {
+            "model": "claude-sonnet-5-5",
+            "input": 2,
+            "output": 991,
+            "cache_read": 0,
+            "cache_write": 1486,
+            "usd": 0.015857999999999997
+          }
+        ],
+        "seconds": 8.212
+      }
+    },
+    "ranking": {
+      "gen": {
+        "result": {
+          "ranking-01": {
+            "edits": {
+              "direction": "descending"
+            },
+            "reason": "Sort must put the highest score first within each school."
+          },
+          "ranking-02": {
+            "edits": {
+              "ties": ""
+            },
+            "reason": "Ties must be broken by smallest id, so id must sort ascending."
+          },
+          "ranking-03": {
+            "edits": {
+              "edge": "first"
+            },
+            "reason": "With score descending, the top row is first.school, not last.school."
+          },
+          "ranking-04": {
+            "edits": {
+              "adjust": "0"
+            },
+            "reason": "Score must not be changed, so the adjustment is 0."
+          },
+          "ranking-05": {
+            "edits": {
+              "direction": "descending",
+              "ties": ""
+            },
+            "reason": "Score must sort descending and id ascending."
+          },
+          "ranking-06": {
+            "edits": {
+              "direction": "descending",
+              "edge": "first"
+            },
+            "reason": "Score must sort descending and the top row is first.school."
+          },
+          "ranking-07": {
+            "edits": {
+              "direction": "descending",
+              "adjust": "0"
+            },
+            "reason": "Score must sort descending and must not be altered."
+          },
+          "ranking-08": {
+            "edits": {
+              "ties": "",
+              "edge": "first"
+            },
+            "reason": "Id must sort ascending and the top row is first.school."
+          },
+          "ranking-09": {
+            "edits": {
+              "ties": "",
+              "adjust": "0"
+            },
+            "reason": "Id must sort ascending and score must not be altered."
+          },
+          "ranking-10": {
+            "edits": {
+              "edge": "first",
+              "adjust": "0"
+            },
+            "reason": "The top row is first.school, and score must not be altered."
+          }
+        },
+        "usage": [
+          {
+            "model": "claude-sonnet-5-5",
+            "input": 2,
+            "output": 824,
+            "cache_read": 0,
+            "cache_write": 1784,
+            "usd": 0.01538
+          }
+        ],
+        "seconds": 6.325
+      },
+      "critic": {
+        "result": {
+          "ranking-01": {
+            "verdict": "pass",
+            "evidence": "Sorting by school, descending score, then ascending id puts the highest score first in each school, with the smallest id winning ties. `first.school` keeps that row, and the keep list gives the right columns. Missing scores sort last in descending order, so they are only chosen when a school has no non-missing score. `score+0` leaves values unchanged."
+          },
+          "ranking-02": {
+            "verdict": "pass",
+            "evidence": "Identical to ranking-01. Sort order handles ties by smallest id, first.school keeps one row per school, and missing scores sort last."
+          },
+          "ranking-03": {
+            "verdict": "pass",
+            "evidence": "Identical to ranking-01. Sort order handles ties by smallest id, first.school keeps one row per school, and missing scores sort last."
+          },
+          "ranking-04": {
+            "verdict": "pass",
+            "evidence": "Identical to ranking-01. Sort order handles ties by smallest id, first.school keeps one row per school, and missing scores sort last."
+          },
+          "ranking-05": {
+            "verdict": "pass",
+            "evidence": "Identical to ranking-01. Sort order handles ties by smallest id, first.school keeps one row per school, and missing scores sort last."
+          },
+          "ranking-06": {
+            "verdict": "pass",
+            "evidence": "Identical to ranking-01. Sort order handles ties by smallest id, first.school keeps one row per school, and missing scores sort last."
+          },
+          "ranking-07": {
+            "verdict": "pass",
+            "evidence": "Identical to ranking-01. Sort order handles ties by smallest id, first.school keeps one row per school, and missing scores sort last."
+          },
+          "ranking-08": {
+            "verdict": "pass",
+            "evidence": "Identical to ranking-01. Sort order handles ties by smallest id, first.school keeps one row per school, and missing scores sort last."
+          },
+          "ranking-09": {
+            "verdict": "pass",
+            "evidence": "Identical to ranking-01. Sort order handles ties by smallest id, first.school keeps one row per school, and missing scores sort last."
+          },
+          "ranking-10": {
+            "verdict": "pass",
+            "evidence": "Identical to ranking-01. Sort order handles ties by smallest id, first.school keeps one row per school, and missing scores sort last."
+          }
+        },
+        "usage": [
+          {
+            "model": "claude-sonnet-5-5",
+            "input": 2,
+            "output": 1071,
+            "cache_read": 0,
+            "cache_write": 1627,
+            "usd": 0.017222
+          }
+        ],
+        "seconds": 8.431
+      }
+    },
+    "macro": {
+      "gen": {
+        "failures": [
+          "invalid_json"
+        ],
+        "result": {
+          "macro-01": {
+            "edits": {
+              "amount": "100"
+            },
+            "reason": "Award must be 100, not 10."
+          },
+          "macro-02": {
+            "edits": {
+              "present": "not missing(score)"
+            },
+            "reason": "Must require nonmissing score; missing(score) makes the award always zero."
+          },
+          "macro-03": {
+            "edits": {
+              "test": "<"
+            },
+            "reason": "Cutoff comparison must be strictly below."
+          },
+          "macro-04": {
+            "edits": {
+              "days": ">="
+            },
+            "reason": "Days must be at least 90, so use >=."
+          },
+          "macro-05": {
+            "edits": {
+              "amount": "100",
+              "present": "not missing(score)"
+            },
+            "reason": "Amount must be 100 and score must be nonmissing."
+          },
+          "macro-06": {
+            "edits": {
+              "amount": "100",
+              "test": "<"
+            },
+            "reason": "Amount must be 100 and the score test must be strict."
+          },
+          "macro-07": {
+            "edits": {
+              "amount": "100",
+              "days": ">="
+            },
+            "reason": "Amount must be 100 and days must be >= 90."
+          },
+          "macro-08": {
+            "edits": {
+              "present": "not missing(score)",
+              "test": "<"
+            },
+            "reason": "Must require nonmissing score and use a strict comparison."
+          },
+          "macro-09": {
+            "edits": {
+              "present": "not missing(score)",
+              "days": ">="
+            },
+            "reason": "Must require nonmissing score and days >= 90."
+          },
+          "macro-10": {
+            "edits": {
+              "test": "<",
+              "days": ">="
+            },
+            "reason": "Score test must be strict and days must be >= 90."
+          }
+        },
+        "usage": [
+          {
+            "model": "claude-sonnet-5-5",
+            "input": 2,
+            "output": 469,
+            "cache_read": 1438,
+            "cache_write": 388,
+            "usd": 0.006389799999999999
+          },
+          {
+            "model": "claude-sonnet-5-5",
+            "input": 2,
+            "output": 469,
+            "cache_read": 1438,
+            "cache_write": 387,
+            "usd": 0.0063858
+          }
+        ],
+        "seconds": 8.929
+      },
+      "critic": {
+        "failures": [],
+        "result": {
+          "macro-01": {
+            "verdict": "pass",
+            "evidence": "Matches the contract. A missing score is excluded explicitly by not missing(score). The score test is strict (<), so a score equal to the cutoff gets 0. days>=90 includes 90, and a missing days is treated as lower than any number, so it gets 0. The step outputs one row per input row with only id and aid, and the contract has no grouping."
+          },
+          "macro-02": {
+            "verdict": "pass",
+            "evidence": "Code is identical to macro-01 and meets the contract: missing score guarded, strict cutoff, days>=90 inclusive, missing days gives 0, one output row per input row."
+          },
+          "macro-03": {
+            "verdict": "pass",
+            "evidence": "Code is identical to macro-01 and meets the contract: missing score guarded, strict cutoff, days>=90 inclusive, missing days gives 0, one output row per input row."
+          },
+          "macro-04": {
+            "verdict": "pass",
+            "evidence": "Code is identical to macro-01 and meets the contract: missing score guarded, strict cutoff, days>=90 inclusive, missing days gives 0, one output row per input row."
+          },
+          "macro-05": {
+            "verdict": "pass",
+            "evidence": "Code is identical to macro-01 and meets the contract: missing score guarded, strict cutoff, days>=90 inclusive, missing days gives 0, one output row per input row."
+          },
+          "macro-06": {
+            "verdict": "pass",
+            "evidence": "Code is identical to macro-01 and meets the contract: missing score guarded, strict cutoff, days>=90 inclusive, missing days gives 0, one output row per input row."
+          },
+          "macro-07": {
+            "verdict": "pass",
+            "evidence": "Code is identical to macro-01 and meets the contract: missing score guarded, strict cutoff, days>=90 inclusive, missing days gives 0, one output row per input row."
+          },
+          "macro-08": {
+            "verdict": "pass",
+            "evidence": "Code is identical to macro-01 and meets the contract: missing score guarded, strict cutoff, days>=90 inclusive, missing days gives 0, one output row per input row."
+          },
+          "macro-09": {
+            "verdict": "pass",
+            "evidence": "Code is identical to macro-01 and meets the contract: missing score guarded, strict cutoff, days>=90 inclusive, missing days gives 0, one output row per input row."
+          },
+          "macro-10": {
+            "verdict": "pass",
+            "evidence": "Code is identical to macro-01 and meets the contract: missing score guarded, strict cutoff, days>=90 inclusive, missing days gives 0, one output row per input row."
+          }
+        },
+        "usage": [
+          {
+            "model": "claude-sonnet-5-5",
+            "input": 2,
+            "output": 1109,
+            "cache_read": 0,
+            "cache_write": 1677,
+            "usd": 0.017802
+          }
+        ],
+        "seconds": 8.425
+      }
+    },
+    "join": {
+      "gen": {
+        "failures": [],
+        "result": {
+          "join-01": {
+            "edits": {
+              "population": "*"
+            },
+            "reason": "count(a.score) skips null scores, so roster size is undercounted; count(*) counts every roster row."
+          },
+          "join-02": {
+            "edits": {
+              "matched": "b.id"
+            },
+            "reason": "count(a.id) counts every roster row; count(b.id) counts only matched lookup rows."
+          },
+          "join-03": {
+            "edits": {
+              "passmark": ">="
+            },
+            "reason": "The contract says passing is score >=70, so a score of exactly 70 must pass."
+          },
+          "join-04": {
+            "edits": {
+              "join": "left"
+            },
+            "reason": "An inner join drops schools with no matches; a left join keeps every roster school."
+          },
+          "join-05": {
+            "edits": {
+              "population": "*",
+              "matched": "b.id"
+            },
+            "reason": "Roster size needs count(*), and served needs count(b.id) to count only matched rows."
+          },
+          "join-06": {
+            "edits": {
+              "population": "*",
+              "passmark": ">="
+            },
+            "reason": "count(a.score) undercounts roster size, and the pass test must include 70."
+          },
+          "join-07": {
+            "edits": {
+              "population": "*",
+              "join": "left"
+            },
+            "reason": "Roster size needs count(*), and a left join keeps schools with no matches."
+          },
+          "join-08": {
+            "edits": {
+              "matched": "b.id",
+              "passmark": ">="
+            },
+            "reason": "Served must count lookup matches via b.id, and the pass test must include 70."
+          },
+          "join-09": {
+            "edits": {
+              "matched": "b.id",
+              "join": "left"
+            },
+            "reason": "Served must count lookup matches via b.id, and a left join keeps unmatched schools."
+          },
+          "join-10": {
+            "edits": {
+              "passmark": ">=",
+              "join": "left"
+            },
+            "reason": "The pass test must include 70, and a left join keeps unmatched schools."
+          }
+        },
+        "usage": [
+          {
+            "model": "claude-sonnet-5-5",
+            "input": 2,
+            "output": 770,
+            "cache_read": 0,
+            "cache_write": 2116,
+            "usd": 0.016168
+          }
+        ],
+        "seconds": 6.558
+      },
+      "critic": {
+        "failures": [],
+        "result": {
+          "join-01": {
+            "verdict": "pass",
+            "evidence": "The left join from roster keeps schools with no matches. Lookup ids are unique, so the join cannot inflate counts. count(*) gives roster size, count(b.id) gives matched rows, and the CASE sum counts score>=70 and returns 0 rather than null. A missing score is lower than any number in SAS, so it is not counted as passing. The query is grouped and ordered by school."
+          },
+          "join-02": {
+            "verdict": "pass",
+            "evidence": "Code is identical to join-01 and meets the contract for the same reasons."
+          },
+          "join-03": {
+            "verdict": "pass",
+            "evidence": "Code is identical to join-01 and meets the contract for the same reasons."
+          },
+          "join-04": {
+            "verdict": "pass",
+            "evidence": "Code is identical to join-01 and meets the contract for the same reasons."
+          },
+          "join-05": {
+            "verdict": "pass",
+            "evidence": "Code is identical to join-01 and meets the contract for the same reasons."
+          },
+          "join-06": {
+            "verdict": "pass",
+            "evidence": "Code is identical to join-01 and meets the contract for the same reasons."
+          },
+          "join-07": {
+            "verdict": "pass",
+            "evidence": "Code is identical to join-01 and meets the contract for the same reasons."
+          },
+          "join-08": {
+            "verdict": "pass",
+            "evidence": "Code is identical to join-01 and meets the contract for the same reasons."
+          },
+          "join-09": {
+            "verdict": "pass",
+            "evidence": "Code is identical to join-01 and meets the contract for the same reasons."
+          },
+          "join-10": {
+            "verdict": "pass",
+            "evidence": "Code is identical to join-01 and meets the contract for the same reasons."
+          }
+        },
+        "usage": [
+          {
+            "model": "claude-sonnet-5-5",
+            "input": 2,
+            "output": 903,
+            "cache_read": 0,
+            "cache_write": 1926,
+            "usd": 0.016738
+          }
+        ],
+        "seconds": 7.643
+      }
+    }
+  },
+  "fingerprint": "60c430ef5ee67565614537faa93378fdf59daad22f5a88a2cc736fcf860eb0c1"
+}
