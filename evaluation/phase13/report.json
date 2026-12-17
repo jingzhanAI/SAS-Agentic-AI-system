@@ -1,0 +1,1242 @@
+{
+  "mode": "live",
+  "fingerprint": "60c430ef5ee67565614537faa93378fdf59daad22f5a88a2cc736fcf860eb0c1",
+  "summary": {
+    "all": {
+      "n": 60,
+      "recovered": 60,
+      "rate": 1.0,
+      "invalid": 0,
+      "wrong": 0,
+      "wrong_rate": 0.0,
+      "false_accepts": 0
+    },
+    "splits": {
+      "development": {
+        "n": 40,
+        "recovered": 40,
+        "rate": 1.0,
+        "invalid": 0,
+        "wrong": 0,
+        "wrong_rate": 0.0,
+        "false_accepts": 0
+      },
+      "holdout": {
+        "n": 20,
+        "recovered": 20,
+        "rate": 1.0,
+        "invalid": 0,
+        "wrong": 0,
+        "wrong_rate": 0.0,
+        "false_accepts": 0
+      }
+    },
+    "totals": {
+      "usd": 0.1176796,
+      "input": 24,
+      "output": 9748,
+      "cache_write": 4650,
+      "cache_read": 15516
+    },
+    "median_batch": 13.232,
+    "p95_batch": 15.635
+  },
+  "timing": [
+    {
+      "family": "classification",
+      "split": "development",
+      "sas_seconds": 9.16,
+      "generation": 6.309,
+      "review": 7.256,
+      "seconds": 13.565,
+      "usd": 0.0204071,
+      "input": 4,
+      "output": 1709,
+      "cache_write": 774,
+      "cache_read": 2131
+    },
+    {
+      "family": "growth",
+      "split": "development",
+      "sas_seconds": 9.029,
+      "generation": 4.02,
+      "review": 6.458,
+      "seconds": 10.478,
+      "usd": 0.0154215,
+      "input": 4,
+      "output": 1206,
+      "cache_write": 778,
+      "cache_read": 2415
+    },
+    {
+      "family": "summary",
+      "split": "development",
+      "sas_seconds": 10.186,
+      "generation": 6.013,
+      "review": 6.886,
+      "seconds": 12.899,
+      "usd": 0.0201121,
+      "input": 4,
+      "output": 1677,
+      "cache_write": 775,
+      "cache_read": 2341
+    },
+    {
+      "family": "ranking",
+      "split": "development",
+      "sas_seconds": 11.546,
+      "generation": 6.9,
+      "review": 7.447,
+      "seconds": 14.347,
+      "usd": 0.0218955,
+      "input": 4,
+      "output": 1852,
+      "cache_write": 776,
+      "cache_read": 2635
+    },
+    {
+      "family": "macro",
+      "split": "holdout",
+      "sas_seconds": 10.891,
+      "generation": 4.292,
+      "review": 7.666,
+      "seconds": 11.958,
+      "usd": 0.0176387,
+      "input": 4,
+      "output": 1427,
+      "cache_write": 772,
+      "cache_read": 2727
+    },
+    {
+      "family": "join",
+      "split": "holdout",
+      "sas_seconds": 11.339,
+      "generation": 7.162,
+      "review": 8.473,
+      "seconds": 15.635,
+      "usd": 0.0222047,
+      "input": 4,
+      "output": 1877,
+      "cache_write": 775,
+      "cache_read": 3267
+    }
+  ],
+  "rows": [
+    {
+      "case": "classification-01",
+      "family": "classification",
+      "split": "development",
+      "faults": [
+        "missing"
+      ],
+      "before": {
+        "sysinfo": 4160,
+        "seconds": 0.449
+      },
+      "after": {
+        "sysinfo": 0,
+        "seconds": 0.469
+      },
+      "verdict": "pass",
+      "passed": true
+    },
+    {
+      "case": "classification-02",
+      "family": "classification",
+      "split": "development",
+      "faults": [
+        "score"
+      ],
+      "before": {
+        "sysinfo": 4096,
+        "seconds": 0.44
+      },
+      "after": {
+        "sysinfo": 0,
+        "seconds": 0.442
+      },
+      "verdict": "pass",
+      "passed": true
+    },
+    {
+      "case": "classification-03",
+      "family": "classification",
+      "split": "development",
+      "faults": [
+        "logic"
+      ],
+      "before": {
+        "sysinfo": 4096,
+        "seconds": 0.434
+      },
+      "after": {
+        "sysinfo": 0,
+        "seconds": 0.435
+      },
+      "verdict": "pass",
+      "passed": true
+    },
+    {
+      "case": "classification-04",
+      "family": "classification",
+      "split": "development",
+      "faults": [
+        "days"
+      ],
+      "before": {
+        "sysinfo": 4096,
+        "seconds": 0.437
+      },
+      "after": {
+        "sysinfo": 0,
+        "seconds": 0.445
+      },
+      "verdict": "pass",
+      "passed": true
+    },
+    {
+      "case": "classification-05",
+      "family": "classification",
+      "split": "development",
+      "faults": [
+        "missing",
+        "score"
+      ],
+      "before": {
+        "sysinfo": 4160,
+        "seconds": 0.442
+      },
+      "after": {
+        "sysinfo": 0,
+        "seconds": 0.443
+      },
+      "verdict": "pass",
+      "passed": true
+    },
+    {
+      "case": "classification-06",
+      "family": "classification",
+      "split": "development",
+      "faults": [
+        "logic",
+        "missing"
+      ],
+      "before": {
+        "sysinfo": 4160,
+        "seconds": 0.443
+      },
+      "after": {
+        "sysinfo": 0,
+        "seconds": 0.44
+      },
+      "verdict": "pass",
+      "passed": true
+    },
+    {
+      "case": "classification-07",
+      "family": "classification",
+      "split": "development",
+      "faults": [
+        "days",
+        "missing"
+      ],
+      "before": {
+        "sysinfo": 4160,
+        "seconds": 0.45
+      },
+      "after": {
+        "sysinfo": 0,
+        "seconds": 0.439
+      },
+      "verdict": "pass",
+      "passed": true
+    },
+    {
+      "case": "classification-08",
+      "family": "classification",
+      "split": "development",
+      "faults": [
+        "logic",
+        "score"
+      ],
+      "before": {
+        "sysinfo": 4096,
+        "seconds": 0.433
+      },
+      "after": {
+        "sysinfo": 0,
+        "seconds": 0.441
+      },
+      "verdict": "pass",
+      "passed": true
+    },
+    {
+      "case": "classification-09",
+      "family": "classification",
+      "split": "development",
+      "faults": [
+        "days",
+        "score"
+      ],
+      "before": {
+        "sysinfo": 4096,
+        "seconds": 0.49
+      },
+      "after": {
+        "sysinfo": 0,
+        "seconds": 0.541
+      },
+      "verdict": "pass",
+      "passed": true
+    },
+    {
+      "case": "classification-10",
+      "family": "classification",
+      "split": "development",
+      "faults": [
+        "days",
+        "logic"
+      ],
+      "before": {
+        "sysinfo": 4096,
+        "seconds": 0.574
+      },
+      "after": {
+        "sysinfo": 0,
+        "seconds": 0.471
+      },
+      "verdict": "pass",
+      "passed": true
+    },
+    {
+      "case": "growth-01",
+      "family": "growth",
+      "split": "development",
+      "faults": [
+        "hours"
+      ],
+      "before": {
+        "sysinfo": 4096,
+        "seconds": 0.46
+      },
+      "after": {
+        "sysinfo": 0,
+        "seconds": 0.479
+      },
+      "verdict": "pass",
+      "passed": true
+    },
+    {
+      "case": "growth-02",
+      "family": "growth",
+      "split": "development",
+      "faults": [
+        "sign"
+      ],
+      "before": {
+        "sysinfo": 4096,
+        "seconds": 0.491
+      },
+      "after": {
+        "sysinfo": 0,
+        "seconds": 0.457
+      },
+      "verdict": "pass",
+      "passed": true
+    },
+    {
+      "case": "growth-03",
+      "family": "growth",
+      "split": "development",
+      "faults": [
+        "op"
+      ],
+      "before": {
+        "sysinfo": 4096,
+        "seconds": 0.451
+      },
+      "after": {
+        "sysinfo": 0,
+        "seconds": 0.447
+      },
+      "verdict": "pass",
+      "passed": true
+    },
+    {
+      "case": "growth-04",
+      "family": "growth",
+      "split": "development",
+      "faults": [
+        "fallback"
+      ],
+      "before": {
+        "sysinfo": 4096,
+        "seconds": 0.43
+      },
+      "after": {
+        "sysinfo": 0,
+        "seconds": 0.443
+      },
+      "verdict": "pass",
+      "passed": true
+    },
+    {
+      "case": "growth-05",
+      "family": "growth",
+      "split": "development",
+      "faults": [
+        "hours",
+        "sign"
+      ],
+      "before": {
+        "sysinfo": 4096,
+        "seconds": 0.445
+      },
+      "after": {
+        "sysinfo": 0,
+        "seconds": 0.439
+      },
+      "verdict": "pass",
+      "passed": true
+    },
+    {
+      "case": "growth-06",
+      "family": "growth",
+      "split": "development",
+      "faults": [
+        "hours",
+        "op"
+      ],
+      "before": {
+        "sysinfo": 4096,
+        "seconds": 0.45
+      },
+      "after": {
+        "sysinfo": 0,
+        "seconds": 0.445
+      },
+      "verdict": "pass",
+      "passed": true
+    },
+    {
+      "case": "growth-07",
+      "family": "growth",
+      "split": "development",
+      "faults": [
+        "fallback",
+        "hours"
+      ],
+      "before": {
+        "sysinfo": 4096,
+        "seconds": 0.434
+      },
+      "after": {
+        "sysinfo": 0,
+        "seconds": 0.451
+      },
+      "verdict": "pass",
+      "passed": true
+    },
+    {
+      "case": "growth-08",
+      "family": "growth",
+      "split": "development",
+      "faults": [
+        "op",
+        "sign"
+      ],
+      "before": {
+        "sysinfo": 4096,
+        "seconds": 0.438
+      },
+      "after": {
+        "sysinfo": 0,
+        "seconds": 0.44
+      },
+      "verdict": "pass",
+      "passed": true
+    },
+    {
+      "case": "growth-09",
+      "family": "growth",
+      "split": "development",
+      "faults": [
+        "fallback",
+        "sign"
+      ],
+      "before": {
+        "sysinfo": 4096,
+        "seconds": 0.44
+      },
+      "after": {
+        "sysinfo": 0,
+        "seconds": 0.449
+      },
+      "verdict": "pass",
+      "passed": true
+    },
+    {
+      "case": "growth-10",
+      "family": "growth",
+      "split": "development",
+      "faults": [
+        "fallback",
+        "op"
+      ],
+      "before": {
+        "sysinfo": 4096,
+        "seconds": 0.443
+      },
+      "after": {
+        "sysinfo": 0,
+        "seconds": 0.495
+      },
+      "verdict": "pass",
+      "passed": true
+    },
+    {
+      "case": "summary-01",
+      "family": "summary",
+      "split": "development",
+      "faults": [
+        "level"
+      ],
+      "before": {
+        "sysinfo": 4224,
+        "seconds": 0.457
+      },
+      "after": {
+        "sysinfo": 0,
+        "seconds": 0.499
+      },
+      "verdict": "pass",
+      "passed": true
+    },
+    {
+      "case": "summary-02",
+      "family": "summary",
+      "split": "development",
+      "faults": [
+        "count"
+      ],
+      "before": {
+        "sysinfo": 4096,
+        "seconds": 0.455
+      },
+      "after": {
+        "sysinfo": 0,
+        "seconds": 0.473
+      },
+      "verdict": "pass",
+      "passed": true
+    },
+    {
+      "case": "summary-03",
+      "family": "summary",
+      "split": "development",
+      "faults": [
+        "average"
+      ],
+      "before": {
+        "sysinfo": 4096,
+        "seconds": 0.497
+      },
+      "after": {
+        "sysinfo": 0,
+        "seconds": 0.547
+      },
+      "verdict": "pass",
+      "passed": true
+    },
+    {
+      "case": "summary-04",
+      "family": "summary",
+      "split": "development",
+      "faults": [
+        "highest"
+      ],
+      "before": {
+        "sysinfo": 4096,
+        "seconds": 0.511
+      },
+      "after": {
+        "sysinfo": 0,
+        "seconds": 0.485
+      },
+      "verdict": "pass",
+      "passed": true
+    },
+    {
+      "case": "summary-05",
+      "family": "summary",
+      "split": "development",
+      "faults": [
+        "count",
+        "level"
+      ],
+      "before": {
+        "sysinfo": 4224,
+        "seconds": 0.533
+      },
+      "after": {
+        "sysinfo": 0,
+        "seconds": 0.596
+      },
+      "verdict": "pass",
+      "passed": true
+    },
+    {
+      "case": "summary-06",
+      "family": "summary",
+      "split": "development",
+      "faults": [
+        "average",
+        "level"
+      ],
+      "before": {
+        "sysinfo": 4224,
+        "seconds": 0.56
+      },
+      "after": {
+        "sysinfo": 0,
+        "seconds": 0.583
+      },
+      "verdict": "pass",
+      "passed": true
+    },
+    {
+      "case": "summary-07",
+      "family": "summary",
+      "split": "development",
+      "faults": [
+        "highest",
+        "level"
+      ],
+      "before": {
+        "sysinfo": 4224,
+        "seconds": 0.58
+      },
+      "after": {
+        "sysinfo": 0,
+        "seconds": 0.441
+      },
+      "verdict": "pass",
+      "passed": true
+    },
+    {
+      "case": "summary-08",
+      "family": "summary",
+      "split": "development",
+      "faults": [
+        "average",
+        "count"
+      ],
+      "before": {
+        "sysinfo": 4096,
+        "seconds": 0.447
+      },
+      "after": {
+        "sysinfo": 0,
+        "seconds": 0.447
+      },
+      "verdict": "pass",
+      "passed": true
+    },
+    {
+      "case": "summary-09",
+      "family": "summary",
+      "split": "development",
+      "faults": [
+        "count",
+        "highest"
+      ],
+      "before": {
+        "sysinfo": 4096,
+        "seconds": 0.453
+      },
+      "after": {
+        "sysinfo": 0,
+        "seconds": 0.505
+      },
+      "verdict": "pass",
+      "passed": true
+    },
+    {
+      "case": "summary-10",
+      "family": "summary",
+      "split": "development",
+      "faults": [
+        "average",
+        "highest"
+      ],
+      "before": {
+        "sysinfo": 4096,
+        "seconds": 0.599
+      },
+      "after": {
+        "sysinfo": 0,
+        "seconds": 0.518
+      },
+      "verdict": "pass",
+      "passed": true
+    },
+    {
+      "case": "ranking-01",
+      "family": "ranking",
+      "split": "development",
+      "faults": [
+        "direction"
+      ],
+      "before": {
+        "sysinfo": 4096,
+        "seconds": 0.528
+      },
+      "after": {
+        "sysinfo": 0,
+        "seconds": 0.544
+      },
+      "verdict": "pass",
+      "passed": true
+    },
+    {
+      "case": "ranking-02",
+      "family": "ranking",
+      "split": "development",
+      "faults": [
+        "ties"
+      ],
+      "before": {
+        "sysinfo": 4096,
+        "seconds": 0.538
+      },
+      "after": {
+        "sysinfo": 0,
+        "seconds": 0.62
+      },
+      "verdict": "pass",
+      "passed": true
+    },
+    {
+      "case": "ranking-03",
+      "family": "ranking",
+      "split": "development",
+      "faults": [
+        "edge"
+      ],
+      "before": {
+        "sysinfo": 4096,
+        "seconds": 0.507
+      },
+      "after": {
+        "sysinfo": 0,
+        "seconds": 0.485
+      },
+      "verdict": "pass",
+      "passed": true
+    },
+    {
+      "case": "ranking-04",
+      "family": "ranking",
+      "split": "development",
+      "faults": [
+        "adjust"
+      ],
+      "before": {
+        "sysinfo": 4096,
+        "seconds": 0.475
+      },
+      "after": {
+        "sysinfo": 0,
+        "seconds": 0.617
+      },
+      "verdict": "pass",
+      "passed": true
+    },
+    {
+      "case": "ranking-05",
+      "family": "ranking",
+      "split": "development",
+      "faults": [
+        "direction",
+        "ties"
+      ],
+      "before": {
+        "sysinfo": 4096,
+        "seconds": 0.587
+      },
+      "after": {
+        "sysinfo": 0,
+        "seconds": 0.526
+      },
+      "verdict": "pass",
+      "passed": true
+    },
+    {
+      "case": "ranking-06",
+      "family": "ranking",
+      "split": "development",
+      "faults": [
+        "direction",
+        "edge"
+      ],
+      "before": {
+        "sysinfo": 4096,
+        "seconds": 0.509
+      },
+      "after": {
+        "sysinfo": 0,
+        "seconds": 0.553
+      },
+      "verdict": "pass",
+      "passed": true
+    },
+    {
+      "case": "ranking-07",
+      "family": "ranking",
+      "split": "development",
+      "faults": [
+        "adjust",
+        "direction"
+      ],
+      "before": {
+        "sysinfo": 4096,
+        "seconds": 0.748
+      },
+      "after": {
+        "sysinfo": 0,
+        "seconds": 0.758
+      },
+      "verdict": "pass",
+      "passed": true
+    },
+    {
+      "case": "ranking-08",
+      "family": "ranking",
+      "split": "development",
+      "faults": [
+        "edge",
+        "ties"
+      ],
+      "before": {
+        "sysinfo": 4096,
+        "seconds": 0.672
+      },
+      "after": {
+        "sysinfo": 0,
+        "seconds": 0.596
+      },
+      "verdict": "pass",
+      "passed": true
+    },
+    {
+      "case": "ranking-09",
+      "family": "ranking",
+      "split": "development",
+      "faults": [
+        "adjust",
+        "ties"
+      ],
+      "before": {
+        "sysinfo": 4096,
+        "seconds": 0.592
+      },
+      "after": {
+        "sysinfo": 0,
+        "seconds": 0.539
+      },
+      "verdict": "pass",
+      "passed": true
+    },
+    {
+      "case": "ranking-10",
+      "family": "ranking",
+      "split": "development",
+      "faults": [
+        "adjust",
+        "edge"
+      ],
+      "before": {
+        "sysinfo": 4096,
+        "seconds": 0.6
+      },
+      "after": {
+        "sysinfo": 0,
+        "seconds": 0.55
+      },
+      "verdict": "pass",
+      "passed": true
+    },
+    {
+      "case": "macro-01",
+      "family": "macro",
+      "split": "holdout",
+      "faults": [
+        "amount"
+      ],
+      "before": {
+        "sysinfo": 4096,
+        "seconds": 0.509
+      },
+      "after": {
+        "sysinfo": 0,
+        "seconds": 0.521
+      },
+      "verdict": "pass",
+      "passed": true
+    },
+    {
+      "case": "macro-02",
+      "family": "macro",
+      "split": "holdout",
+      "faults": [
+        "present"
+      ],
+      "before": {
+        "sysinfo": 4096,
+        "seconds": 0.555
+      },
+      "after": {
+        "sysinfo": 0,
+        "seconds": 0.549
+      },
+      "verdict": "pass",
+      "passed": true
+    },
+    {
+      "case": "macro-03",
+      "family": "macro",
+      "split": "holdout",
+      "faults": [
+        "test"
+      ],
+      "before": {
+        "sysinfo": 4096,
+        "seconds": 0.518
+      },
+      "after": {
+        "sysinfo": 0,
+        "seconds": 0.529
+      },
+      "verdict": "pass",
+      "passed": true
+    },
+    {
+      "case": "macro-04",
+      "family": "macro",
+      "split": "holdout",
+      "faults": [
+        "days"
+      ],
+      "before": {
+        "sysinfo": 4096,
+        "seconds": 0.515
+      },
+      "after": {
+        "sysinfo": 0,
+        "seconds": 0.555
+      },
+      "verdict": "pass",
+      "passed": true
+    },
+    {
+      "case": "macro-05",
+      "family": "macro",
+      "split": "holdout",
+      "faults": [
+        "amount",
+        "present"
+      ],
+      "before": {
+        "sysinfo": 4096,
+        "seconds": 0.553
+      },
+      "after": {
+        "sysinfo": 0,
+        "seconds": 0.561
+      },
+      "verdict": "pass",
+      "passed": true
+    },
+    {
+      "case": "macro-06",
+      "family": "macro",
+      "split": "holdout",
+      "faults": [
+        "amount",
+        "test"
+      ],
+      "before": {
+        "sysinfo": 4096,
+        "seconds": 0.532
+      },
+      "after": {
+        "sysinfo": 0,
+        "seconds": 0.506
+      },
+      "verdict": "pass",
+      "passed": true
+    },
+    {
+      "case": "macro-07",
+      "family": "macro",
+      "split": "holdout",
+      "faults": [
+        "amount",
+        "days"
+      ],
+      "before": {
+        "sysinfo": 4096,
+        "seconds": 0.559
+      },
+      "after": {
+        "sysinfo": 0,
+        "seconds": 0.549
+      },
+      "verdict": "pass",
+      "passed": true
+    },
+    {
+      "case": "macro-08",
+      "family": "macro",
+      "split": "holdout",
+      "faults": [
+        "present",
+        "test"
+      ],
+      "before": {
+        "sysinfo": 4096,
+        "seconds": 0.695
+      },
+      "after": {
+        "sysinfo": 0,
+        "seconds": 0.52
+      },
+      "verdict": "pass",
+      "passed": true
+    },
+    {
+      "case": "macro-09",
+      "family": "macro",
+      "split": "holdout",
+      "faults": [
+        "days",
+        "present"
+      ],
+      "before": {
+        "sysinfo": 4096,
+        "seconds": 0.522
+      },
+      "after": {
+        "sysinfo": 0,
+        "seconds": 0.512
+      },
+      "verdict": "pass",
+      "passed": true
+    },
+    {
+      "case": "macro-10",
+      "family": "macro",
+      "split": "holdout",
+      "faults": [
+        "days",
+        "test"
+      ],
+      "before": {
+        "sysinfo": 4096,
+        "seconds": 0.539
+      },
+      "after": {
+        "sysinfo": 0,
+        "seconds": 0.592
+      },
+      "verdict": "pass",
+      "passed": true
+    },
+    {
+      "case": "join-01",
+      "family": "join",
+      "split": "holdout",
+      "faults": [
+        "population"
+      ],
+      "before": {
+        "sysinfo": 4096,
+        "seconds": 0.526
+      },
+      "after": {
+        "sysinfo": 0,
+        "seconds": 0.535
+      },
+      "verdict": "pass",
+      "passed": true
+    },
+    {
+      "case": "join-02",
+      "family": "join",
+      "split": "holdout",
+      "faults": [
+        "matched"
+      ],
+      "before": {
+        "sysinfo": 4096,
+        "seconds": 0.527
+      },
+      "after": {
+        "sysinfo": 0,
+        "seconds": 0.563
+      },
+      "verdict": "pass",
+      "passed": true
+    },
+    {
+      "case": "join-03",
+      "family": "join",
+      "split": "holdout",
+      "faults": [
+        "passmark"
+      ],
+      "before": {
+        "sysinfo": 4096,
+        "seconds": 0.613
+      },
+      "after": {
+        "sysinfo": 0,
+        "seconds": 0.533
+      },
+      "verdict": "pass",
+      "passed": true
+    },
+    {
+      "case": "join-04",
+      "family": "join",
+      "split": "holdout",
+      "faults": [
+        "join"
+      ],
+      "before": {
+        "sysinfo": 4160,
+        "seconds": 0.522
+      },
+      "after": {
+        "sysinfo": 0,
+        "seconds": 0.519
+      },
+      "verdict": "pass",
+      "passed": true
+    },
+    {
+      "case": "join-05",
+      "family": "join",
+      "split": "holdout",
+      "faults": [
+        "matched",
+        "population"
+      ],
+      "before": {
+        "sysinfo": 4096,
+        "seconds": 0.561
+      },
+      "after": {
+        "sysinfo": 0,
+        "seconds": 0.675
+      },
+      "verdict": "pass",
+      "passed": true
+    },
+    {
+      "case": "join-06",
+      "family": "join",
+      "split": "holdout",
+      "faults": [
+        "passmark",
+        "population"
+      ],
+      "before": {
+        "sysinfo": 4096,
+        "seconds": 0.593
+      },
+      "after": {
+        "sysinfo": 0,
+        "seconds": 0.564
+      },
+      "verdict": "pass",
+      "passed": true
+    },
+    {
+      "case": "join-07",
+      "family": "join",
+      "split": "holdout",
+      "faults": [
+        "join",
+        "population"
+      ],
+      "before": {
+        "sysinfo": 4160,
+        "seconds": 0.547
+      },
+      "after": {
+        "sysinfo": 0,
+        "seconds": 0.545
+      },
+      "verdict": "pass",
+      "passed": true
+    },
+    {
+      "case": "join-08",
+      "family": "join",
+      "split": "holdout",
+      "faults": [
+        "matched",
+        "passmark"
+      ],
+      "before": {
+        "sysinfo": 4096,
+        "seconds": 0.547
+      },
+      "after": {
+        "sysinfo": 0,
+        "seconds": 0.586
+      },
+      "verdict": "pass",
+      "passed": true
+    },
+    {
+      "case": "join-09",
+      "family": "join",
+      "split": "holdout",
+      "faults": [
+        "join",
+        "matched"
+      ],
+      "before": {
+        "sysinfo": 4160,
+        "seconds": 0.609
+      },
+      "after": {
+        "sysinfo": 0,
+        "seconds": 0.615
+      },
+      "verdict": "pass",
+      "passed": true
+    },
+    {
+      "case": "join-10",
+      "family": "join",
+      "split": "holdout",
+      "faults": [
+        "join",
+        "passmark"
+      ],
+      "before": {
+        "sysinfo": 4160,
+        "seconds": 0.615
+      },
+      "after": {
+        "sysinfo": 0,
+        "seconds": 0.546
+      },
+      "verdict": "pass",
+      "passed": true
+    }
+  ]
+}

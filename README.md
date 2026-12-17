@@ -4,6 +4,12 @@ AI agents that help a team diagnose, repair, audit and check the outputs of **SA
 
 > **AI proposes, people merge, scripts deploy.**
 
+## Phase 13 historical monitoring
+
+[Usage export](usage_report.py) separates generation and audit costs, including cache reads and writes. It reconciles recorded totals and refuses replay results. Run `python usage_report.py stats-output/study01 --version study01 --out stats-output/study01-usage.json` after scoring a live study. Import the aggregate with [SAS Workflow history](https://github.com/jingzhanAI/SAS-Workflow-Automation/blob/main/docs/monitoring.md). Keep private seeds outside Git.
+
+The [repeat study](evaluation/phase13/report.json) used the same 60 variants, a fresh holdout seed and separate Claude Pro contexts. All 60 passed. [Recorded decisions](evaluation/phase13/frozen.json) contain no hidden rows.
+
 ## Phase 12 evaluation dashboard
 
 [Explore 60 SAS fault variants](evaluation/phase12/) across six families including 20 held-out cases. The [offline dashboard](evaluation/phase12/dashboard.html) shows repairs, critic evidence, SAS outcomes, recorded token costs and latency. Download the HTML and open it locally. [Run the evaluation](observatory.py) or replay the decisions without a model login.
