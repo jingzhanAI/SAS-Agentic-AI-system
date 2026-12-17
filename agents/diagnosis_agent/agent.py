@@ -14,7 +14,7 @@ RULES = {
     "dependency": r"\bR5\b|libref .*not assigned|(?:file|data ?set|library) .*?(?:does not exist|not found)",
     "data_quality": r"invalid (?:numeric )?data|uninitialized|missing values were generated|division by zero|repeats of BY values",
     "syntax": r"\b(?:22|76|180|202)-322\b|syntax error|\bR4\b",
-    "variable": r"columns? (?:were |was )?not found|(?:variable|column) \S+ (?:is |was )?(?:not found|does not exist)",
+    "variable": r"columns? (?:were |was )?not found|(?:variable|column) \S+ (?:is |was )?(?:not found|could not be found|does not exist)",
     "lint": r"\bR[23]\b",
 }
 ACTIONS = {

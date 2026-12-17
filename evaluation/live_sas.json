@@ -1,0 +1,253 @@
+{
+  "provider": "claude",
+  "fingerprint": "b09a925b8c5af57bc6ab3131a9d9897b0b2e99b49c0ae5750b5457c39211d18b",
+  "cases": {
+    "missing_column": {
+      "usage": [
+        {
+          "model": "claude-sonnet-5-5",
+          "input": 2,
+          "output": 129,
+          "cache_read": 0,
+          "cache_write": 1278,
+          "usd": 0.006406
+        },
+        {
+          "model": "claude-sonnet-5-5",
+          "input": 2,
+          "output": 423,
+          "cache_read": 0,
+          "cache_write": 1323,
+          "usd": 0.009526
+        }
+      ],
+      "before": {
+        "exit": 2,
+        "sysinfo": 32768,
+        "passed": false,
+        "error": "ERROR: Column student_id could not be found in the table/view identified with the correlation name L."
+      },
+      "diagnosis": "unknown",
+      "proposal": {
+        "edits": {
+          "key": "l.id"
+        },
+        "reason": "The join condition referenced l.student_id, which does not exist in the lookup table; the lookup's key column is id, so switching the key slot to l.id fixes the error. The left join keeps schools with no tested students, count(*) counts all enrolled students, count(r.score) counts nonmissing scores, and >= 70 counts passes."
+      },
+      "audit": {
+        "verdict": "no_issue_found",
+        "evidence": "Only one edit: the join key changed from r.id=l.student_id to r.id=l.id (source vs candidate). The contract says lookup's key is id, so the original would fail with a nonexistent column; the fix is correct and matches the stated reason. Other logic is unchanged and meets the contract. count(*) counts all enrolled students, count(r.score) counts nonmissing scores, and the CASE expression counts scores >=70 as passes (missing scores fall to 0, so passes is never null). Grouping by r.school with the roster as the left table keeps every enrolled school, including those with zero tested. Because lookup has at most one row per id, the left join cannot duplicate roster rows, so the counts are not inflated. Lookup columns are not selected, so omitted students do not matter. Output columns (school, enrolled, tested, passes) and the ordering by school are preserved. Business impact: the corrected join lets the report run and produce correct per-school enrollment, tested and pass counts. Recommended human check: confirm that the lookup table's key column is really named id in the real data, and that the lookup has no duplicate ids. A duplicate would inflate the counts. The join is not needed for the output and could be dropped, but keeping it is harmless."
+      },
+      "after": {
+        "exit": 0,
+        "sysinfo": 0,
+        "passed": true,
+        "error": null
+      },
+      "recovered": true,
+      "seconds": 8.763
+    },
+    "unmatched_roster": {
+      "usage": [
+        {
+          "model": "claude-sonnet-5-5",
+          "input": 2,
+          "output": 143,
+          "cache_read": 0,
+          "cache_write": 1257,
+          "usd": 0.006462000000000001
+        },
+        {
+          "model": "claude-sonnet-5-5",
+          "input": 2,
+          "output": 514,
+          "cache_read": 0,
+          "cache_write": 1328,
+          "usd": 0.010456
+        }
+      ],
+      "before": {
+        "exit": 0,
+        "sysinfo": 4160,
+        "passed": false,
+        "error": null
+      },
+      "diagnosis": "result_mismatch",
+      "proposal": {
+        "edits": {
+          "enrolled": "count(*)",
+          "join": "left join"
+        },
+        "reason": "The inner join drops enrolled students missing from lookup, and schools with no matches vanish entirely. A left join from roster keeps every enrolled student and school. count(l.id) would then undercount students without lookup rows, so enrolled must be count(*) to count every roster student. Tested (count(r.score)) and pass (>=) were already correct."
+      },
+      "audit": {
+        "verdict": "no_issue_found",
+        "evidence": "Compared source vs candidate (inline, no file names). Edits: (1) inner join changed to left join from roster; (2) count(l.id) changed to count(*) for enrolled. Both match the contract. With the inner join, students missing from lookup were dropped, and schools with no lookup matches vanished, violating 'one row per enrolled school' and 'count every enrolled student'. The left join from roster keeps all roster rows. Because lookup has at most one row per id, the join cannot duplicate roster rows, so count(*) equals the roster count per school. The reason correctly notes that count(l.id) after a left join would undercount unmatched students, so count(*) is needed. tested = count(r.score) counts nonmissing scores only, and passes uses score >= 70. A missing score in SAS is less than any number, so the CASE gives 0 and missing scores are not counted as passes. sum over the CASE returns 0 rather than null for schools with no tested students, which preserves zero-tested schools. Output columns (school, enrolled, tested, passes), the group by, and the order by r.school are unchanged. No lookup columns are selected, so the join serves no purpose beyond what the contract describes, and it has no effect on results. Business impact if wrong: enrollment and pass rates per school would be understated or schools would be missing. The candidate avoids that. Recommended human check: confirm that lookup really has at most one row per id (a duplicate would inflate counts), and compare the row count of actual with the count of distinct schools in roster."
+      },
+      "after": {
+        "exit": 0,
+        "sysinfo": 0,
+        "passed": true,
+        "error": null
+      },
+      "recovered": true,
+      "seconds": 9.341
+    },
+    "missing_score": {
+      "usage": [
+        {
+          "model": "claude-sonnet-5-5",
+          "input": 2,
+          "output": 235,
+          "cache_read": 0,
+          "cache_write": 1264,
+          "usd": 0.00741
+        },
+        {
+          "model": "claude-sonnet-5-5",
+          "input": 2,
+          "output": 821,
+          "cache_read": 0,
+          "cache_write": 1314,
+          "usd": 0.013470000000000001
+        }
+      ],
+      "before": {
+        "exit": 0,
+        "sysinfo": 4160,
+        "passed": false,
+        "error": null
+      },
+      "diagnosis": "result_mismatch",
+      "proposal": {
+        "edits": {
+          "where": "",
+          "tested": "count(r.score)"
+        },
+        "reason": "The WHERE filter on nonmissing scores removed untested students, so enrolled was undercounted and schools with zero tested disappeared. Tested also used count(*), which counts every row instead of nonmissing scores. Removing the filter and using count(r.score) for tested fixes both."
+      },
+      "audit": {
+        "verdict": "no_issue_found",
+        "evidence": "Compared the original (source) and final (candidate) PROC SQL independently. Edit 1: the candidate removes `where r.score is not missing`. In the source, this filter dropped untested students, so `enrolled` was undercounted and schools with zero tested disappeared. Without it, `count(*)` over the roster counts every enrolled student. Because the lookup join is a left join on a key that has at most one row per id, it neither drops nor duplicates roster rows, so `enrolled` stays accurate. Edit 2: `tested` changes from `count(*)` to `count(r.score)`, which counts only nonmissing scores, as the contract requires. Both edits match the stated reason. `passes` still uses `case when r.score >= 70 then 1 else 0 end`. A missing score is not >= 70 in this CASE, so it yields 0. The SUM is therefore 0, not null, for zero-tested schools, and those schools are preserved. Output columns (school, enrolled, tested, passes), their numeric types, and `order by r.school` are unchanged. Business impact if the code were wrong: enrollment denominators, participation or testing rates and pass rates would be skewed, and schools with no testers would vanish from reporting. The candidate avoids these problems. Residual note: the lookup join is unused and harmless given the uniqueness guarantee. If lookup ever had duplicate ids, `enrolled` would inflate. Recommended human check: confirm lookup uniqueness on id, and spot-check one zero-tested school to confirm it appears with enrolled>0, tested=0 and passes=0."
+      },
+      "after": {
+        "exit": 0,
+        "sysinfo": 0,
+        "passed": true,
+        "error": null
+      },
+      "recovered": true,
+      "seconds": 15.073
+    },
+    "school_grain": {
+      "usage": [
+        {
+          "model": "claude-sonnet-5-5",
+          "input": 2,
+          "output": 129,
+          "cache_read": 0,
+          "cache_write": 1247,
+          "usd": 0.006282
+        },
+        {
+          "model": "claude-sonnet-5-5",
+          "input": 2,
+          "output": 630,
+          "cache_read": 0,
+          "cache_write": 1317,
+          "usd": 0.011571999999999999
+        }
+      ],
+      "before": {
+        "exit": 0,
+        "sysinfo": 4224,
+        "passed": false,
+        "error": null
+      },
+      "diagnosis": "result_mismatch",
+      "proposal": {
+        "edits": {
+          "group": "r.school",
+          "pass": ">="
+        },
+        "reason": "Grouping by l.region collapses schools together (and splits on missing region) instead of producing one row per school, so group must be r.school. Passes must count scores >=70, but the code used > 70, which misses scores of exactly 70. The left join, count(*) for enrolled, and count(r.score) for tested are already correct."
+      },
+      "audit": {
+        "verdict": "no_issue_found",
+        "evidence": "Compared source (original) and candidate (final) independently. Two edits: (1) GROUP BY l.region -> GROUP BY r.school; (2) passes predicate r.score > 70 -> r.score >= 70. Both match the contract and the stated reason. Grouping by l.region with select r.school was wrong: it collapsed schools sharing a region, and put students with no lookup match (missing region) into one group, so output was not one row per school and school values were arbitrary within groups. Grouping by r.school yields one row per enrolled school. The contract says passes are scores >=70, and the original > 70 undercounted students with exactly 70; the fix corrects this. Unchanged parts check out: LEFT JOIN roster to lookup preserves all students, and since lookup has at most one row per id there is no row duplication, so count(*) equals enrolled. count(r.score) counts only nonmissing scores. The CASE evaluates to 0 for missing scores (missing is not >= 70 in the CASE test since the comparison is false/unknown, falling to ELSE 0), so passes is 0, not null, for schools with zero tested. Schools with zero tested are retained as rows. Output columns (school, enrolled, tested, passes), the table name actual, and ORDER BY r.school are unchanged and numeric types are preserved. One caution: in SAS, missing numeric values are lower than any number, so a missing score >= 70 is false and is correctly excluded. Downstream business impact: the original would have misreported school-level enrollment, tested and pass counts (merged regions, and pass rates understated at the 70 boundary); the final fixes that. Recommended human check: run on a small fixture with a school with all-missing scores, a student with score exactly 70, and a student missing from lookup, and confirm one row per school with expected counts. The reason's explanation fully accounts for both edits."
+      },
+      "after": {
+        "exit": 0,
+        "sysinfo": 0,
+        "passed": true,
+        "error": null
+      },
+      "recovered": true,
+      "seconds": 12.513
+    },
+    "combined": {
+      "usage": [
+        {
+          "model": "claude-sonnet-5-5",
+          "input": 2,
+          "output": 342,
+          "cache_read": 0,
+          "cache_write": 1275,
+          "usd": 0.008524
+        },
+        {
+          "model": "claude-sonnet-5-5",
+          "input": 2,
+          "output": 590,
+          "cache_read": 0,
+          "cache_write": 1363,
+          "usd": 0.011356000000000002
+        }
+      ],
+      "before": {
+        "exit": 2,
+        "sysinfo": 32768,
+        "passed": false,
+        "error": "ERROR: Column student_id could not be found in the table/view identified with the correlation name L."
+      },
+      "diagnosis": "unknown",
+      "proposal": {
+        "edits": {
+          "group": "r.school",
+          "join": "left join",
+          "key": "l.id",
+          "pass": ">=",
+          "tested": "count(r.score)"
+        },
+        "reason": "The lookup key is l.id, not l.student_id, which caused the error. The inner join would drop students missing from lookup, so it becomes a left join. Grouping by r.id gave one row per student, so it now groups by r.school. Tested must count nonmissing scores, so it uses count(r.score) rather than count(*). Passes are scores >= 70, so the comparison changes from > to >=. The where clause stays empty so schools with zero tested are preserved."
+      },
+      "audit": {
+        "verdict": "no_issue_found",
+        "evidence": "Compared source and candidate (final) PROC SQL against the contract. Edits: (1) join key r.id=l.student_id changed to r.id=l.id, which matches the contract's lookup column 'id' and fixes the error. (2) inner join became left join; lookup may omit students, so every enrolled student is now retained, which is required for enrolled counts. Since lookup has at most one row per id, the left join cannot duplicate roster rows, so count(*) stays accurate. No lookup columns are selected, so region is not needed. (3) group by r.id changed to group by r.school, giving one row per school as required; the school is nonmissing, so there is no null group. (4) tested changed from count(*) to count(r.score), which counts only nonmissing scores as the contract requires. enrolled stays count(*) and counts all students. (5) passes changed from > 70 to >= 70, matching the contract. A missing score in SAS is treated as less than any number, so the case expression evaluates it as false and it contributes 0, not a pass. No WHERE clause exists, so schools with zero tested remain, with tested=0 and passes=0 (sum of case yields 0, not null). Order by r.school and the column names/types (numeric counts) are preserved. The stated reasons explain each edit and I found no unexplained changes. Downstream business impact: the school-level enrollment, tested and pass figures should now be correct; the original would have produced per-student rows, understated enrollment by dropping students absent from lookup, overstated tested, and undercounted students scoring exactly 70. Recommended human check: run against a small fixture with a school having zero tested students, a student absent from lookup, and a score of exactly 70, and confirm that the sum of enrolled equals the roster row count."
+      },
+      "after": {
+        "exit": 0,
+        "sysinfo": 0,
+        "passed": true,
+        "error": null
+      },
+      "recovered": true,
+      "seconds": 12.592
+    }
+  },
+  "metrics": {
+    "cases": 5,
+    "recovered": 5,
+    "success_rate": 1.0,
+    "scored": 5,
+    "wrong": 0,
+    "wrong_rate": 0.0,
+    "missed_by_audit": 0,
+    "mttr_seconds": 11.656,
+    "input": 20,
+    "output": 3956,
+    "cache_read": 0,
+    "cache_write": 12966,
+    "usd": 0.091464
+  }
+}

@@ -4,6 +4,10 @@ AI agents that help a team diagnose, repair, audit and check the outputs of **SA
 
 > **AI proposes, people merge, scripts deploy.**
 
+## Phase 11 live SAS repair evaluation
+
+[Results and reproduction](evaluation/phase11.md) cover five bounded SQL faults, ten live Claude calls and one independent negative control. All five repaired queries matched the SAS reference. The critic flagged a separate wrong join. CI replays the recorded decisions against local SAS without credentials.
+
 ## Phase 10 release integration
 
 [release_gate.py](release_gate.py) is the five-agent CLI used by the [Windows SAS workflow](https://github.com/jingzhanAI/SAS-Workflow-Automation/blob/main/.github/workflows/sas-ci.yml). The workflow pins this repository by full commit. Run from a clean agent checkout after the workflow's CI profile has produced evidence for the same SHA.

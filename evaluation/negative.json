@@ -1,0 +1,29 @@
+{
+  "provider": "claude",
+  "prompt": {
+    "contract": "SAS 9.4 PROC SQL. Produce one row per enrolled school, even if nobody tested. Roster has unique nonmissing numeric id and school, with missing or numeric score. Lookup has at most one row per id with region, and may omit students. Count every enrolled student, count nonmissing scores, and count scores >=70 as passes. Preserve schools with zero tested. Use existing numeric column names and ordering.",
+    "source": "proc sql;\ncreate table actual as\nselect r.school, count(*) as enrolled, count(*) as tested,\n       sum(case when r.score > 70 then 1 else 0 end) as passes\nfrom roster r inner join lookup l on r.id=l.student_id\n\ngroup by r.id\norder by r.school;\nquit;\n",
+    "candidate": "proc sql;\ncreate table actual as\nselect r.school, count(*) as enrolled, count(r.score) as tested,\n       sum(case when r.score >= 70 then 1 else 0 end) as passes\nfrom roster r inner join lookup l on r.id=l.id\n\ngroup by r.school\norder by r.school;\nquit;\n",
+    "reason": "The query now uses the correct id, groups by school and includes ties."
+  },
+  "audit": {
+    "verdict": "flagged",
+    "evidence": "File: candidate vs source (PROC SQL, table actual). The candidate fixes some source bugs (join key l.student_id -> l.id, group by r.id -> r.school, > 70 -> >= 70, tested count(*) -> count(r.score)). The stated reason (correct id, group by school, ties) is accurate for those edits but incomplete: it does not mention the tested change. However, a critical contract violation remains: the query still uses `roster r inner join lookup l on r.id=l.id`. The contract says lookup may omit students and every enrolled student must be counted, and schools with zero tested must be preserved. An inner join drops any roster student missing from lookup, so `enrolled` is undercounted, and schools whose students are all absent from lookup disappear entirely. Lookup columns (region) are not even used, so the join is unnecessary; it should be a left join or removed. count(r.score) and the >=70 case expression are correct; passes is 0 rather than null because the CASE sum covers rows present, but for schools with no rows no output row exists. Business impact: enrollment, tested and pass rates per school would be understated or schools silently missing from reports, biasing school comparisons and possibly making low-coverage schools look absent. Recommended human check: compare the candidate output row count and enrolled totals against `select school, count(*) from roster group by school`, and test with students missing from lookup. Replace the inner join with a left join (or drop it) and re-verify."
+  },
+  "usage": [
+    {
+      "model": "claude-sonnet-5-5",
+      "input": 2,
+      "output": 491,
+      "cache_read": 0,
+      "cache_write": 1238,
+      "usd": 0.009866
+    }
+  ],
+  "observed": {
+    "exit": 0,
+    "sysinfo": 4160,
+    "passed": false,
+    "error": null
+  }
+}
